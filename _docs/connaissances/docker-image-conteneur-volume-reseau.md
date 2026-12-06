@@ -35,6 +35,7 @@ docker exec <nom> <cmd>     # lance une commande à l'intérieur du conteneur
 
 - La base de développement : conteneur `carnet-voyage-db`, image `postgres:19`, volume `carnet-voyage-pgdata` ([README, section 3](../../README.md#3-lancer-postgresql-dans-docker)).
 - Adminer : conteneur `carnet-voyage-adminer`, branché sur le réseau `carnet-voyage-net`.
+- `docker exec` sert deux fois dans la section 3 du README, toujours dans le conteneur `carnet-voyage-db` qui tourne déjà : `pg_isready` pour attendre que la base accepte les connexions, puis `psql` pour créer les tables à partir de `schema.sql`.
 - Le [`Dockerfile`](../../Dockerfile) décrit comment **construire** l'image de production de l'API.
 
 ## Questions possibles en soutenance
