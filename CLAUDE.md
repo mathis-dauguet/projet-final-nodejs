@@ -36,4 +36,4 @@ Chaque membre doit pouvoir expliquer tout le projet en soutenance, y compris le 
 
 ## Quiz
 
-Quand l'utilisateur demande un quiz (« lance un quiz », « quiz sur les index »…), **suivre exactement** [`_docs/connaissances/_quiz.md`](_docs/connaissances/_quiz.md) : une fiche dont sa case « Quiz réussi par » n'est pas cochée, 10 questions générées à partir de cette fiche, posées une par une, 10/10 pour cocher sa case.
+Quand l'utilisateur demande un quiz (« lance un quiz », « quiz sur les index »…), **suivre exactement** [`_docs/connaissances/_quiz.md`](_docs/connaissances/_quiz.md) : une fiche dont sa case « Quiz réussi par » n'est pas cochée, 10 questions générées à partir de cette fiche, posées une par une **avec l'outil `AskUserQuestion`** (choix multiples, 4 propositions), 10/10 pour cocher sa case.
