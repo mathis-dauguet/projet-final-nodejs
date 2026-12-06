@@ -91,6 +91,43 @@ Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine), rempla
 
 Le mot de passe n'est lu qu'à la **création** du volume. Si tu changes `POSTGRES_PASSWORD` dans `.env` après coup, il faut repartir de zéro.
 
+#### Visualiser la base avec Adminer (facultatif)
+
+[Adminer](https://www.adminer.org/) est une interface web pour parcourir les tables, modifier des lignes et lancer des requêtes SQL, comme phpMyAdmin. C'est un outil de développement : il ne fait pas partie du déploiement.
+
+```bash
+# Un réseau Docker pour qu'Adminer joigne la base par son nom (à faire une seule fois)
+docker network create carnet-voyage-net
+docker network connect carnet-voyage-net carnet-voyage-db
+
+# Créer et démarrer Adminer (à faire une seule fois)
+docker run -d --name carnet-voyage-adminer \
+  --network carnet-voyage-net \
+  -p 127.0.0.1:8080:8080 \
+  adminer
+```
+
+Ouvrir ensuite <http://localhost:8080> et se connecter avec :
+
+| Champ           | Valeur                                    |
+| --------------- | ----------------------------------------- |
+| Système         | **PostgreSQL** (MySQL est choisi par défaut) |
+| Serveur         | `carnet-voyage-db`                        |
+| Utilisateur     | la valeur de `POSTGRES_USER`              |
+| Mot de passe    | la valeur de `POSTGRES_PASSWORD`          |
+| Base de données | la valeur de `POSTGRES_DB`                |
+
+Le serveur est `carnet-voyage-db` et non `localhost` : Adminer tourne dans son propre conteneur, où `localhost` désigne Adminer lui-même. Sur le réseau `carnet-voyage-net`, Docker résout le nom d'un conteneur vers son adresse. L'API lancée avec `npm run dev` tourne, elle, sur la machine : elle passe par `localhost:5432`.
+
+Pour démarrer et arrêter la base et Adminer les jours suivants :
+
+```bash
+docker start carnet-voyage-db carnet-voyage-adminer
+docker stop carnet-voyage-adminer carnet-voyage-db
+```
+
+Après avoir recréé la base (« repartir de zéro »), la rebrancher sur le réseau avec `docker network connect carnet-voyage-net carnet-voyage-db`. Pour supprimer Adminer : `docker rm -f carnet-voyage-adminer`, puis `docker network rm carnet-voyage-net`.
+
 ### 4. Lancer l'API
 
 ```bash
