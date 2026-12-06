@@ -2,13 +2,157 @@
 
 Framework HTTP écrit from scratch en TypeScript (`packages/framework`) et API métier construite uniquement avec lui (`apps/api`).
 
-## Démarrage
+La documentation du projet est dans [`_docs/`](_docs/) :
+
+- [`_docs/sujet.md`](_docs/sujet.md) — l'énoncé du projet, remis en forme depuis le [PDF](_docs/carnet-voyage.pdf), qui fait foi ;
+- [`_docs/repartition.md`](_docs/repartition.md) — qui fait quoi ;
+- [`_docs/questions-ouvertes.md`](_docs/questions-ouvertes.md) — exigences non attribuées et points à trancher en équipe ;
+- [`_docs/conventions.md`](_docs/conventions.md) — langues, branches, commits, PR ;
+- [`_docs/framework.md`](_docs/framework.md) — utilisation du framework, avec des exemples.
+
+## Installation
+
+### Prérequis
+
+- **Node.js 24 ou plus** (`node -v`) et **npm** (fourni avec Node) ;
+- **Docker** (Docker Desktop sous Windows / macOS), pour la base PostgreSQL. Sous Windows avec WSL, activer l'intégration dans Docker Desktop (_Settings → Resources → WSL integration_), sinon la commande `docker` est introuvable dans le terminal WSL ;
+- **openssl**, pour générer les secrets (présent par défaut sous Linux, macOS et WSL).
+
+### 1. Récupérer le projet et installer les dépendances
 
 ```bash
-cp .env.example .env      # puis remplir POSTGRES_PASSWORD et JWT_SECRET
+git clone git@github.com:mathis-dauguet/projet-final-nodejs.git
+cd projet-final-nodejs
 npm install
-npm run dev               # tsx watch
 ```
+
+`npm install` installe les dépendances de tous les paquets du monorepo (`packages/*` et `apps/*`) et relie `apps/api` au paquet `framework` local : une modification du framework est visible tout de suite dans l'API.
+
+### 2. Créer le fichier `.env`
+
+```bash
+cp .env.example .env
+openssl rand -hex 24   # à coller dans POSTGRES_PASSWORD
+openssl rand -hex 32   # à coller dans JWT_SECRET (32 caractères minimum)
+```
+
+Puis, dans `.env`, écrire `DATABASE_URL` en toutes lettres avec les mêmes valeurs que `POSTGRES_USER`, `POSTGRES_PASSWORD` et `POSTGRES_DB` :
+
+```env
+DATABASE_URL=postgres://udbcarnet:<le mot de passe généré>@localhost:5432/dbcarnet_voyage
+```
+
+Deux pièges à éviter dans le `.env` :
+
+- il ne remplace pas les noms de variables : `postgres://POSTGRES_USER:POSTGRES_PASSWORD@…` est lu tel quel, il faut écrire les valeurs elles-mêmes ;
+- pas de guillemets autour des valeurs : Node les retire, mais `docker run --env-file` les garde dans la valeur (la base s'appellerait `"dbcarnet_voyage"`, guillemets compris).
+
+Le `.env` contient des secrets : il est ignoré par Git et ne doit jamais être commité. Au démarrage, l'API refuse de se lancer si une valeur manque ou est invalide, et le message nomme la valeur fautive.
+
+### 3. Lancer PostgreSQL dans Docker
+
+En attendant le `docker-compose.yml`, la base se lance avec un simple conteneur. Toutes les commandes se lancent depuis la racine du projet.
+
+```bash
+# Créer et démarrer le conteneur (à faire une seule fois)
+docker run -d --name carnet-voyage-db \
+  --env-file .env \
+  -p 127.0.0.1:5432:5432 \
+  -v carnet-voyage-pgdata:/var/lib/postgresql \
+  postgres:19
+
+# Attendre que la base accepte les connexions
+until docker exec carnet-voyage-db pg_isready -h 127.0.0.1 -q; do sleep 1; done
+
+# Créer les tables (rejouable sans risque)
+docker exec -i carnet-voyage-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < apps/api/database/schema.sql
+```
+
+- `--env-file .env` transmet `POSTGRES_USER`, `POSTGRES_PASSWORD` et `POSTGRES_DB` au conteneur ;
+- `-p 127.0.0.1:5432:5432` n'ouvre le port que sur ta machine ;
+- `-v carnet-voyage-pgdata:…` range les données dans un volume nommé : elles survivent à l'arrêt du conteneur.
+
+Pour arrêter et relancer la base :
+
+```bash
+docker stop carnet-voyage-db    # arrêter (les données sont conservées)
+docker start carnet-voyage-db   # relancer
+```
+
+Pour repartir de zéro (supprime toutes les données) :
+
+```bash
+docker rm -f carnet-voyage-db
+docker volume rm carnet-voyage-pgdata
+```
+
+Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine), remplacer `127.0.0.1:5432:5432` par `127.0.0.1:5433:5432` et mettre `5433` dans `DATABASE_URL`.
+
+Le mot de passe n'est lu qu'à la **création** du volume. Si tu changes `POSTGRES_PASSWORD` dans `.env` après coup, il faut repartir de zéro.
+
+#### Visualiser la base avec Adminer (facultatif)
+
+[Adminer](https://www.adminer.org/) est une interface web pour parcourir les tables, modifier des lignes et lancer des requêtes SQL, comme phpMyAdmin. C'est un outil de développement : il ne fait pas partie du déploiement.
+
+```bash
+# Un réseau Docker pour qu'Adminer joigne la base par son nom (à faire une seule fois)
+docker network create carnet-voyage-net
+docker network connect carnet-voyage-net carnet-voyage-db
+
+# Créer et démarrer Adminer (à faire une seule fois)
+docker run -d --name carnet-voyage-adminer \
+  --network carnet-voyage-net \
+  -p 127.0.0.1:8080:8080 \
+  adminer
+```
+
+Ouvrir ensuite <http://localhost:8080> et se connecter avec :
+
+| Champ           | Valeur                                    |
+| --------------- | ----------------------------------------- |
+| Système         | **PostgreSQL** (MySQL est choisi par défaut) |
+| Serveur         | `carnet-voyage-db`                        |
+| Utilisateur     | la valeur de `POSTGRES_USER`              |
+| Mot de passe    | la valeur de `POSTGRES_PASSWORD`          |
+| Base de données | la valeur de `POSTGRES_DB`                |
+
+Le serveur est `carnet-voyage-db` et non `localhost` : Adminer tourne dans son propre conteneur, où `localhost` désigne Adminer lui-même. Sur le réseau `carnet-voyage-net`, Docker résout le nom d'un conteneur vers son adresse. L'API lancée avec `npm run dev` tourne, elle, sur la machine : elle passe par `localhost:5432`.
+
+Pour démarrer et arrêter la base et Adminer les jours suivants :
+
+```bash
+docker start carnet-voyage-db carnet-voyage-adminer
+docker stop carnet-voyage-adminer carnet-voyage-db
+```
+
+Après avoir recréé la base (« repartir de zéro »), la rebrancher sur le réseau avec `docker network connect carnet-voyage-net carnet-voyage-db`. Pour supprimer Adminer : `docker rm -f carnet-voyage-adminer`, puis `docker network rm carnet-voyage-net`.
+
+### 4. Lancer l'API
+
+```bash
+npm run dev
+```
+
+L'API écoute sur `http://localhost:3000` et redémarre à chaque modification d'un fichier. Pour vérifier qu'elle répond (tant qu'aucune route n'est déclarée, la réponse est un 404 au format d'erreur du framework) :
+
+```bash
+curl -i http://localhost:3000/
+# HTTP/1.1 404 Not Found
+# {"error":{"code":"NOT_FOUND","message":"No route for GET /","details":null}}
+```
+
+`Ctrl+C` arrête l'API proprement.
+
+### 5. Avant chaque pull request
+
+```bash
+npm run check
+```
+
+La CI GitHub lance les mêmes étapes : une PR dont `npm run check` échoue en local échouera aussi sur GitHub.
+
+## Commandes
 
 | Commande            | Rôle                                                        |
 | ------------------- | ----------------------------------------------------------- |
@@ -36,60 +180,7 @@ apps/api
 
 ## Utilisation du framework
 
-### Configuration
-
-`loadConfig(process.env)` est le seul endroit qui lit l'environnement. Le kernel valide la configuration au démarrage et refuse de démarrer en nommant chaque valeur fautive (`JWT_SECRET is required...`). Aucun secret n'a de valeur par défaut.
-
-### Kernel
-
-```ts
-// apps/api/src/kernel.ts
-export const kernel = new Kernel(config, { middlewares: [/* globaux */], database })
-await kernel.start()   // valide la config, compile les routes, ouvre la base, écoute
-await kernel.stop()    // arrêt gracieux (aussi sur SIGINT / SIGTERM)
-```
-
-### Routes
-
-```ts
-Route.get('/journeys', list).name('journeys.index')
-Route.get('/journeys', listV2, { version: 'v2' }).name('journeys.v2.index')
-
-Route.group({ prefix: '/journeys/{journeyId}', middlewares: [auth], name: 'steps.' }, () => {
-  Route.post('/steps', addStep).name('store')            // nom final : steps.store
-})
-
-Route.url('steps.store', { journeyId: 3 })               // "/v1/journeys/3/steps"
-```
-
-Motifs acceptés : littéraux, `{id}` (un segment non vide), `{nom}.json`, `{path*}` (fin de chemin entière, en dernier). Une route statique gagne toujours sur une route dynamique. 404 si aucun chemin ne correspond, 405 avec l'en-tête `Allow` si seule la méthode diffère.
-
-Versions : une route sans version prend la version par défaut (`API_DEFAULT_VERSION`). `/journeys` et `/v1/journeys` mènent à la même route ; la version résolue est dans `ctx.version`.
-
-### Contrôleurs et réponses
-
-```ts
-const show: Handler = ({ params, query }) => json({ id: params.id, page: query.get('page') })
-```
-
-Formats fournis : `json` (par défaut), `text`, `html`, `xml`. Un autre format s'ajoute sans toucher au framework : `registerSerializer('csv', { contentType: 'text/csv', serialize })`. Un `Buffer` ou un flux `Readable` est envoyé tel quel (streaming).
-
-### Middlewares
-
-```ts
-const timer: Middleware = async (ctx, next) => {
-  const response = await next()        // le reste de la chaîne s'exécute ici
-  return { ...response, headers: { ...response.headers, 'x-time': '...' } }
-}
-```
-
-Ordre : globaux → groupes (du plus externe au plus interne) → route. Un middleware peut répondre sans appeler `next()`. Toute erreur (même après `next()`, même asynchrone) est transformée en réponse au format unique :
-
-```json
-{ "error": { "code": "NOT_FOUND", "message": "...", "details": null } }
-```
-
-En production, une erreur interne renvoie un message générique.
+Le kernel, la configuration, les routes, les contrôleurs, les formats de réponse et les middlewares sont documentés, avec des exemples, dans [`_docs/framework.md`](_docs/framework.md).
 
 ## Base de données
 
