@@ -138,6 +138,11 @@ export class Route {
     Route.#table = null
   }
 
+  /** Middlewares des routes et groupes, pour que le kernel les ferme à l'arrêt. */
+  static middlewares(): Middleware[] {
+    return Route.#routes.flatMap((entry) => entry.middlewares)
+  }
+
   static setDefaultVersion(version: string): void {
     Route.#defaultVersion = version
     Route.invalidate()

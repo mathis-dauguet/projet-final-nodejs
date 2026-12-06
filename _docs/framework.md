@@ -56,3 +56,40 @@ Ordre : globaux → groupes (du plus externe au plus interne) → route. Un midd
 ```
 
 En production, une erreur interne renvoie un message générique.
+
+### Middlewares fournis
+
+Tous se règlent depuis la configuration. Ordre recommandé (celui de `apps/api/src/kernel.ts`) :
+
+```ts
+const requestMetrics = metrics()
+new Kernel(config, {
+  middlewares: [
+    requestMetrics,                           // compteurs et temps de réponse, lus par requestMetrics.snapshot()
+    logger(config.logging),                   // une ligne JSON par requête : durée, IP, URL, user-agent, statut, route
+    securityHeaders(config.securityHeaders),  // sur toutes les réponses, erreurs comprises
+    cors(config.cors),                        // origine refusée → 403 ; preflight → 204
+    compression(config.compression),          // br / gzip / deflate selon Accept-Encoding, au-dessus du seuil, Vary
+    errorHandler(),                           // erreurs → format unique ; erreurs internes écrites sur stderr
+    rateLimit(config.rateLimit),              // fenêtre glissante par IP → 429 + Retry-After
+    bodyParser({ limit: config.bodyLimit }),  // ctx.body : unknown (JSON, formulaire, texte, Buffer) ; 413 au-delà
+  ],
+})
+```
+
+| Middleware | Points à connaître |
+| --- | --- |
+| `rateLimit({ max, windowMs, key? })` | Fenêtre glissante : on garde l'instant de chaque requête. Pas de minuterie globale : au plus une minuterie par client, calée sur sa plus ancienne requête ; quand la fenêtre est vide, le client est oublié. `close()`, appelé par le kernel à l'arrêt, annule toutes les minuteries. `windowMs` ne dépasse pas 2³¹−1 ms (limite de `setTimeout`). |
+| `logger({ enabled?, write? })` | N'écrit ni le corps de la requête (mots de passe), ni la chaîne de requête (jetons) : seulement le chemin. |
+| `compression({ threshold })` | Ne compresse ni les flux (fichiers), ni les réponses vides ou sous le seuil, ni les types déjà compressés (images...), ni une réponse `Cache-Control: no-transform`. Retire `Content-Length` et rend l'`ETag` faible. |
+| `bodyParser({ limit })` | Ne lit pas le `multipart/form-data` (laissé au téléversement). JSON invalide → 400 `INVALID_JSON`. |
+| `cors({ enabled, origins, ... })` | Une requête sans `Origin`, ou dont l'origine est l'hôte de l'API, passe. `Vary: Origin` est ajouté à toutes les réponses. |
+| `errorHandler({ report? })` | Le kernel fait la même conversion en dernier recours. |
+
+`securityHeaders`, `cors` et `compression` s'appliquent aussi aux réponses d'erreur, quel que soit leur ordre : ils utilisent `settle(ctx, next)`, qui transforme une erreur levée plus loin en réponse. Une erreur interne n'est jamais perdue : `settle`, `errorHandler` et le kernel la rapportent sur la sortie d'erreur (`reportError`).
+
+Un middleware qui garde des ressources expose `close()` (type `ClosableMiddleware`) : le kernel l'appelle une fois à l'arrêt, qu'il soit global, de groupe ou de route.
+
+Les booléens de la configuration (`CORS_ENABLED`, `LOG_ENABLED`, `TRUST_PROXY`) n'acceptent que `true` ou `false` : `TRUST_PROXY=1` est refusé au démarrage au lieu de valoir `false` en silence.
+
+Derrière un reverse proxy, `TRUST_PROXY=true` fait lire l'IP du client dans la dernière entrée de `X-Forwarded-For` (celle ajoutée par notre proxy) : sans cela, toutes les requêtes auraient l'IP du proxy, et la limitation de débit les compterait ensemble.

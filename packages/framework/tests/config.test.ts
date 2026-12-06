@@ -22,6 +22,9 @@ describe('loadConfig', () => {
       UPLOAD_ALLOWED_TYPES: 'image/png',
       RATE_LIMIT_MAX: '5',
       RATE_LIMIT_WINDOW_MS: '1000',
+      COMPRESSION_THRESHOLD: '0',
+      LOG_ENABLED: 'false',
+      TRUST_PROXY: 'true',
       BODY_LIMIT: '2048',
       API_DEFAULT_VERSION: 'v2',
     })
@@ -36,6 +39,9 @@ describe('loadConfig', () => {
       upload: { dir: '/data', maxSize: 100, allowedTypes: ['image/png'] },
       securityHeaders: defaultSecurityHeaders,
       rateLimit: { max: 5, windowMs: 1000 },
+      compression: { threshold: 0 },
+      logging: { enabled: false },
+      trustProxy: true,
       bodyLimit: 2048,
       apiDefaultVersion: 'v2',
     })
@@ -46,8 +52,30 @@ describe('loadConfig', () => {
     expect(config.env).toBe('development')
     expect(config.port).toBe(3000)
     expect(config.cors).toEqual({ enabled: false, origins: [] })
+    expect(config.compression).toEqual({ threshold: 1024 })
+    expect(config.logging).toEqual({ enabled: true })
+    expect(config.trustProxy).toBe(false)
     expect(config.jwt.secret).toBe('')
     expect(config.databaseUrl).toBe('')
+  })
+})
+
+describe('boolean flags', () => {
+  it('accepts only true or false, and refuses typos at once', () => {
+    expect(loadConfig({ CORS_ENABLED: 'false', LOG_ENABLED: '', TRUST_PROXY: 'false' })).toMatchObject({
+      cors: { enabled: false },
+      logging: { enabled: true },
+      trustProxy: false,
+    })
+    expect(() => loadConfig({ TRUST_PROXY: '1', LOG_ENABLED: 'yes' })).toThrow(ConfigError)
+    try {
+      loadConfig({ TRUST_PROXY: '1', LOG_ENABLED: 'yes' })
+    } catch (error) {
+      expect(error instanceof ConfigError && error.problems).toEqual([
+        'LOG_ENABLED must be true or false',
+        'TRUST_PROXY must be true or false',
+      ])
+    }
   })
 })
 
@@ -75,7 +103,8 @@ describe('validateConfig', () => {
       bcryptCost: 50,
       cors: { enabled: true, origins: [] },
       upload: { dir: '', maxSize: -1, allowedTypes: [] },
-      rateLimit: { max: 0, windowMs: 1.5 },
+      rateLimit: { max: 0, windowMs: 2 ** 31 },
+      compression: { threshold: -1 },
       bodyLimit: 0,
       apiDefaultVersion: 'version1',
     })
@@ -92,7 +121,8 @@ describe('validateConfig', () => {
       'UPLOAD_MAX_SIZE must be a positive integer (bytes)',
       'UPLOAD_ALLOWED_TYPES is required',
       'RATE_LIMIT_MAX must be a positive integer',
-      'RATE_LIMIT_WINDOW_MS must be a positive integer (ms)',
+      'RATE_LIMIT_WINDOW_MS must be an integer between 1 and 2147483647 (ms)',
+      'COMPRESSION_THRESHOLD must be a non-negative integer (bytes)',
       'BODY_LIMIT must be a positive integer (bytes)',
       'API_DEFAULT_VERSION must look like v1, v2...',
     ])

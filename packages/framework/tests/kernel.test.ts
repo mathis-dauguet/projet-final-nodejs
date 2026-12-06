@@ -1,11 +1,11 @@
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { ConfigError } from '../src/core/config'
 import { HttpError } from '../src/core/errors'
 import { Kernel, type KernelOptions } from '../src/core/kernel'
 import { json, respond, text, xml } from '../src/core/response'
-import type { Config, Database, Middleware } from '../src/core/types'
+import type { Config, Database, HttpResponse, Middleware } from '../src/core/types'
 import { Route } from '../src/routing/router'
 import { testConfig } from './helpers'
 
@@ -19,7 +19,13 @@ const boot = async (options: KernelOptions = {}, config: Config = testConfig()) 
   return (path: string, init?: RequestInit) => fetch(base + path, init)
 }
 
-beforeEach(() => Route.clear())
+let stderr: MockInstance<typeof process.stderr.write>
+
+beforeEach(() => {
+  Route.clear()
+  // Les erreurs internes sont rapportées sur stderr : on les capte au lieu de polluer la sortie des tests.
+  stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+})
 
 afterEach(async () => {
   await kernel?.stop()
@@ -186,6 +192,24 @@ describe('requests', () => {
     expect(await crash.json()).toEqual({
       error: { code: 'INTERNAL_ERROR', message: 'Internal Server Error', details: null },
     })
+    // Le client ne voit rien, mais l'erreur est rapportée côté serveur (la 403 prévue, non).
+    expect(stderr).toHaveBeenCalledOnce()
+    expect(String(stderr.mock.calls[0]?.[0])).toMatch(/^\[error\] GET \/crash\nError: SELECT \* FROM secret/)
+  })
+
+  it('closes global and route middlewares that hold resources on stop', async () => {
+    const closed: string[] = []
+    const closable = (name: string): Middleware =>
+      Object.assign((_ctx: unknown, next: () => Promise<HttpResponse>) => next(), { close: () => void closed.push(name) })
+    const shared = closable('shared')
+    Route.group({ middlewares: [shared] }, () => {
+      Route.get('/a', () => json('a'), { middlewares: [closable('route')] })
+      Route.get('/b', () => json('b'))
+    })
+    await boot({ middlewares: [closable('global'), shared, () => json('plain')] })
+    await kernel?.stop()
+    // Chaque middleware n'est fermé qu'une fois, même partagé entre plusieurs routes.
+    expect(closed).toEqual(['global', 'shared', 'route'])
   })
 
   it('handles a request without url, method or remote address', async () => {

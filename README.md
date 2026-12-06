@@ -135,12 +135,12 @@ Après avoir recréé la base (« repartir de zéro »), la rebrancher sur le r�
 npm run dev
 ```
 
-L'API écoute sur `http://localhost:3000` et redémarre à chaque modification d'un fichier. Pour vérifier qu'elle répond (tant qu'aucune route n'est déclarée, la réponse est un 404 au format d'erreur du framework) :
+L'API écoute sur `http://localhost:3000` et redémarre à chaque modification d'un fichier. Pour vérifier qu'elle répond :
 
 ```bash
-curl -i http://localhost:3000/
-# HTTP/1.1 404 Not Found
-# {"error":{"code":"NOT_FOUND","message":"No route for GET /","details":null}}
+curl -i http://localhost:3000/health
+# HTTP/1.1 200 OK
+# {"status":"ok"}
 ```
 
 `Ctrl+C` arrête l'API proprement.
@@ -189,4 +189,32 @@ Schéma : [apps/api/database/schema.sql](apps/api/database/schema.sql) (users, j
 
 ## Déploiement
 
-_À compléter._
+L'application est hébergée sur **Coolify**, à partir de [`docker-compose.yml`](docker-compose.yml) :
+
+| Service | Rôle |
+| --- | --- |
+| `db` | PostgreSQL 17, avec le schéma intégré à l'image ([`apps/api/database/Dockerfile`](apps/api/database/Dockerfile)) et joué à la création du volume. Aucun port publié, réseau interne sans accès extérieur, données dans le volume nommé `pgdata`. |
+| `api` | L'image de production du `Dockerfile` : sortie de rolldown seulement, utilisateur non-root, contrôle de santé sur `/health`. Fichiers téléversés dans le volume `uploads`. Aucun port publié. |
+
+Le HTTPS n'est pas dans le dépôt : c'est le reverse proxy de Coolify (Traefik) qui sert le nom de domaine, avec un certificat Let's Encrypt renouvelé automatiquement, puis transmet les requêtes à l'API.
+
+Dans Coolify :
+
+1. Nouvelle ressource depuis le dépôt GitHub, type **Docker Compose**, fichier `docker-compose.yml`.
+2. Variables d'environnement : `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` et `JWT_SECRET` (obligatoires, générées avec `openssl rand -hex 24` et `openssl rand -hex 32`), plus les réglages facultatifs de `.env.example`.
+3. Domaine du service `api` : `https://<nom-de-domaine>:3000` (le `:3000` indique le port du conteneur ; le public passe par le port 443).
+
+- Les secrets manquants sont refusés avant tout démarrage (`JWT_SECRET is required`).
+- `TRUST_PROXY=true` est forcé : derrière le proxy, l'IP du client est lue dans `X-Forwarded-For`.
+- `restart: unless-stopped` relance les conteneurs après un plantage ou un redémarrage du serveur.
+- L'arrêt est gracieux : SIGTERM, l'API termine les requêtes en cours, ferme la base et sort avec le code 0 (délai maximal : 30 s).
+
+Pour vérifier en local que tout démarre comme sur Coolify (`--wait` échoue si un service n'est pas en bonne santé) :
+
+```bash
+docker compose up -d --build --wait
+docker compose exec api node -e "fetch('http://127.0.0.1:3000/health').then(r => r.text()).then(console.log)"
+docker compose down
+```
+
+État et métriques : `GET /health` et `GET /metrics` (requêtes par statut, dont les 429, réponses compressées, temps de réponse par route).

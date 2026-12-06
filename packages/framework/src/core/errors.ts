@@ -36,6 +36,13 @@ export function errorBody(code: string, message: string, details: unknown = null
   return { error: { code, message, details } }
 }
 
+/** Écrit une erreur interne sur stderr. Les HttpError (404, 422...) sont prévues : ignorées. */
+export function reportError(error: unknown, where: string): void {
+  if (error instanceof HttpError) return
+  const detail = error instanceof Error && error.stack !== undefined ? error.stack : String(error)
+  process.stderr.write(`[error] ${where}\n${detail}\n`)
+}
+
 /**
  * Transforme n'importe quelle erreur en réponse JSON au format unique.
  * En production, une erreur interne ne révèle jamais son message.

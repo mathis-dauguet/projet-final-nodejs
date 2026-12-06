@@ -65,21 +65,21 @@ Bonus : interface readline.
 
 ### Framework
 
-- [ ] Limitation de débit : fenêtre glissante par IP, expiration événementielle, 429 avec `Retry-After`, aucune minuterie qui traîne.
-- [ ] Journalisation : durée, IP, URL, user-agent, statut, nom de la route.
-- [ ] Compression : négociée via `Accept-Encoding`, taille minimale, en-tête `Vary`.
-- [ ] Lecture du corps de requête avec une taille limitée.
-- [ ] CORS avec réponse au preflight.
-- [ ] En-têtes de sécurité configurables.
-- [ ] Gestionnaire d'erreurs central, avec un message générique en production.
-- [ ] Tests à 100 % sur tout ce qui précède.
+- [x] Limitation de débit : fenêtre glissante par IP, expiration événementielle, 429 avec `Retry-After`, aucune minuterie qui traîne.
+- [x] Journalisation : durée, IP, URL, user-agent, statut, nom de la route.
+- [x] Compression : négociée via `Accept-Encoding`, taille minimale, en-tête `Vary`.
+- [x] Lecture du corps de requête avec une taille limitée.
+- [x] CORS avec réponse au preflight.
+- [x] En-têtes de sécurité configurables.
+- [x] Gestionnaire d'erreurs central, avec un message générique en production.
+- [x] Tests à 100 % sur tout ce qui précède.
 
 ### Infrastructure
 
-- [ ] `docker-compose.yml` : API, Postgres non exposé, volume nommé, `service_healthy`.
-- [ ] Route `/health`.
+- [x] `docker-compose.yml` : API, Postgres non exposé, volume nommé, `service_healthy`.
+- [x] Route `/health`.
 - [ ] HTTPS sur un nom de domaine via un reverse proxy, et déploiement avec `up --wait`.
-- [ ] Arrêt gracieux et redémarrage automatique.
+- [x] Arrêt gracieux et redémarrage automatique.
 - [ ] Hébergement réservé et payé pour un mois après la soutenance.
 
 ### Métier
@@ -89,7 +89,7 @@ Bonus : interface readline.
 - [ ] Étapes : ajout et réordonnancement.
 - [ ] Commentaires : création, liste paginée, suppression logique.
 - [ ] Versions v1 et v2 de la liste et du détail.
-- [ ] Route de métriques.
+- [x] Route de métriques.
 
 Bonus : WebSocket.
 

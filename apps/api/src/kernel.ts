@@ -1,5 +1,16 @@
-import { Kernel } from 'framework'
+import { bodyParser, compression, cors, errorHandler, Kernel, logger, rateLimit, securityHeaders } from 'framework'
 import { config } from './config'
+import { requestMetrics } from './metrics'
 
-/** Le kernel de l'application, exporté une seule fois. */
-export const kernel = new Kernel(config)
+export const kernel = new Kernel(config, {
+  middlewares: [
+    requestMetrics,
+    logger(config.logging),
+    securityHeaders(config.securityHeaders),
+    cors(config.cors),
+    compression(config.compression),
+    errorHandler(),
+    rateLimit(config.rateLimit),
+    bodyParser({ limit: config.bodyLimit }),
+  ],
+})
