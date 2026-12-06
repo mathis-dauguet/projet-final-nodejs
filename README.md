@@ -8,7 +8,8 @@ La documentation du projet est dans [`_docs/`](_docs/) :
 - [`_docs/repartition.md`](_docs/repartition.md) — qui fait quoi ;
 - [`_docs/questions-ouvertes.md`](_docs/questions-ouvertes.md) — exigences non attribuées et points à trancher en équipe ;
 - [`_docs/conventions.md`](_docs/conventions.md) — langues, branches, commits, PR ;
-- [`_docs/framework.md`](_docs/framework.md) — utilisation du framework, avec des exemples.
+- [`_docs/framework.md`](_docs/framework.md) — utilisation du framework, avec des exemples ;
+- [`_docs/connaissances/`](_docs/connaissances/README.md) — une fiche par notion apprise, pour que toute l'équipe puisse l'expliquer en soutenance.
 
 ## Installation
 
