@@ -58,3 +58,11 @@ Il attend que tous les services soient sains, et échoue sinon. C'est ce qui per
 - [x] Adrien
 - [ ] Allan
 - [ ] Mathis
+
+## Quiz réussi par
+
+Coché par Claude Code quand le membre obtient 10/10 au quiz de cette fiche (voir [`_quiz.md`](_quiz.md)).
+
+- [ ] Adrien
+- [ ] Allan
+- [ ] Mathis

@@ -33,3 +33,7 @@ Chaque membre doit pouvoir expliquer tout le projet en soutenance, y compris le 
 - **Les fiches sont en français**, écrites pour un membre de l'équipe qui ne connaît pas la notion, avec des questions de soutenance et leurs réponses.
 - **« Compris par »** : ne cocher que la case de l'utilisateur, et seulement s'il le confirme.
 - Quand une PR introduit une notion nouvelle, rappeler d'ajouter ou de compléter sa fiche (le modèle de PR le prévoit).
+
+## Quiz
+
+Quand l'utilisateur demande un quiz (« lance un quiz », « quiz sur les index »…), **suivre exactement** [`_docs/connaissances/_quiz.md`](_docs/connaissances/_quiz.md) : une fiche dont sa case « Quiz réussi par » n'est pas cochée, 10 questions générées à partir de cette fiche, posées une par une, 10/10 pour cocher sa case.

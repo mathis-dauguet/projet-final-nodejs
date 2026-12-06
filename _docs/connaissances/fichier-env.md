@@ -46,3 +46,11 @@ Un secret écrit dans le code est publié avec le dépôt : n'importe qui pourra
 - [x] Adrien
 - [ ] Allan
 - [ ] Mathis
+
+## Quiz réussi par
+
+Coché par Claude Code quand le membre obtient 10/10 au quiz de cette fiche (voir [`_quiz.md`](_quiz.md)).
+
+- [ ] Adrien
+- [ ] Allan
+- [ ] Mathis

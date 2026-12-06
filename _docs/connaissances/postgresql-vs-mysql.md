@@ -73,3 +73,11 @@ Avec `INSERT … RETURNING id` (ou `RETURNING *`), dans la même requête.
 - [x] Adrien
 - [ ] Allan
 - [ ] Mathis
+
+## Quiz réussi par
+
+Coché par Claude Code quand le membre obtient 10/10 au quiz de cette fiche (voir [`_quiz.md`](_quiz.md)).
+
+- [ ] Adrien
+- [ ] Allan
+- [ ] Mathis

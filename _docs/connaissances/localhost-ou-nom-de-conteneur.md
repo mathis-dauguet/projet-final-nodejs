@@ -52,3 +52,11 @@ En développement, `-p 127.0.0.1:5432:5432` n'ouvre le port que sur la machine. 
 - [x] Adrien
 - [ ] Allan
 - [ ] Mathis
+
+## Quiz réussi par
+
+Coché par Claude Code quand le membre obtient 10/10 au quiz de cette fiche (voir [`_quiz.md`](_quiz.md)).
+
+- [ ] Adrien
+- [ ] Allan
+- [ ] Mathis

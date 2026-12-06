@@ -31,3 +31,11 @@ Chacun coche sa case quand il a lu la fiche et qu'il saurait l'expliquer.
 - [ ] Adrien
 - [ ] Allan
 - [ ] Mathis
+
+## Quiz réussi par
+
+Coché par Claude Code quand le membre obtient 10/10 au quiz de cette fiche (voir [`_quiz.md`](_quiz.md)).
+
+- [ ] Adrien
+- [ ] Allan
+- [ ] Mathis
