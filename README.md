@@ -4,8 +4,9 @@ Framework HTTP écrit from scratch en TypeScript (`packages/framework`) et API m
 
 L'énoncé, la répartition du travail et les conventions de l'équipe sont dans [`_docs/`](_docs/) :
 
-- [`_docs/sujet.md`](_docs/sujet.md) — l'énoncé du projet (il fait foi) ;
-- [`_docs/repartition.md`](_docs/repartition.md) — qui fait quoi, manques identifiés, points à trancher ;
+- [`_docs/sujet.md`](_docs/sujet.md) — l'énoncé du projet, remis en forme depuis le [PDF](_docs/carnet-voyage.pdf.pdf), qui fait foi ;
+- [`_docs/repartition.md`](_docs/repartition.md) — qui fait quoi ;
+- [`_docs/questions-ouvertes.md`](_docs/questions-ouvertes.md) — exigences non attribuées et points à trancher en équipe ;
 - [`_docs/conventions.md`](_docs/conventions.md) — branches, commits, PR, dépendances autorisées.
 
 ## Installation

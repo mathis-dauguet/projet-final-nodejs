@@ -20,11 +20,11 @@ L'énoncé (§ 1 et § 5.3) est clair : **chaque membre doit pouvoir expliquer t
 
 La liste est **limitative** : toute autre dépendance rend le projet non conforme (−3).
 
-- outillage : `typescript`, `@types/node`, `rolldown`, `vitest`, `tsx` ;
-- base de données : `pg`, `@types/pg` ;
-- sécurité : `bcryptjs`, `@types/bcryptjs` (inutile avec les versions récentes de `bcryptjs`, qui fournissent leurs types), `jsonwebtoken`, `@types/jsonwebtoken`.
+- développement et outillage : `typescript`, `@types/node`, `rolldown`, `vitest`, `tsx` ;
+- production : `pg`, `@types/pg`, `bcryptjs`, `jsonwebtoken`, `@types/jsonwebtoken` ;
+- `@types/bcryptjs` reste autorisé, mais il est inutile : les versions récentes de `bcryptjs` fournissent leurs types.
 
-`@vitest/coverage-v8` n'est pas dans la liste : il ne reste dans le projet qu'avec l'accord écrit du formateur (voir [repartition.md](repartition.md), points à trancher).
+`@vitest/coverage-v8` n'est pas dans la liste : il ne reste dans le projet qu'avec l'accord écrit du formateur (voir [questions-ouvertes.md](questions-ouvertes.md), points à trancher).
 
 Avant d'ajouter une dépendance, vérifier qu'elle est dans cette liste.
 
@@ -44,4 +44,4 @@ Avant d'ajouter une dépendance, vérifier qu'elle est dans cette liste.
 
 ## L'énoncé
 
-[sujet.md](sujet.md) a été extrait du PDF du sujet : l'ordre de certains paragraphes est mélangé (texte en colonnes). En cas de doute, le PDF fait foi.
+[sujet.md](sujet.md) reprend mot pour mot le [PDF du sujet](carnet-voyage.pdf.pdf), remis en forme pour être lisible sur GitHub. En cas de doute, le PDF fait foi.

@@ -1,0 +1,31 @@
+# Questions ouvertes
+
+Exigences du sujet ([sujet.md](sujet.md)) qu'aucune tâche de la [répartition](repartition.md) ne couvre, et écarts entre le sujet, la répartition et le code déjà écrit. Rien n'est décidé ici : chaque point est à discuter en équipe. Une fois tranché, on note la décision sous le point, ou on le reporte dans la répartition.
+
+## Manques identifiés
+
+Exigences du sujet qui n'apparaissent dans aucune tâche de la répartition. À attribuer.
+
+| Manque | Référence | Proposition |
+| --- | --- | --- |
+| Les commentaires sont du texte brut, **échappé à l'affichage** | § 3.2 | C |
+| **Tags** : la liste v2 doit les renvoyer, mais aucune tâche ne les crée ni ne les associe aux carnets | § 3.3 | à attribuer |
+| **Application de `schema.sql`** à la base, en local et en production | § 2.12 | C (docker-compose) |
+| **Compte administrateur** : sans lui, les rôles et le 403 ne peuvent pas être démontrés | § 3.1, § 6 | B |
+| **Déconnexion** : rien à coder (le client abandonne le jeton), mais à documenter | § 3.1 | B |
+| **Mot de passe jamais journalisé** : la journalisation ne doit pas écrire le corps des requêtes | § 2.9 | C |
+| **README vérifié** : déploiement, justification écrite d'une éventuelle directive `@ts-expect-error` | § 2.11, § 6 | tous |
+| Bonus **programmation fonctionnelle** (1 point), non attribué | § 4.3 | à décider |
+
+## Points à trancher en équipe
+
+Écarts ou ambiguïtés entre l'énoncé, cette répartition et le code déjà écrit. Rien n'est décidé : chaque point est à discuter ensemble.
+
+1. **`@vitest/coverage-v8` n'est pas dans la liste des dépendances autorisées** (§ 5.2, malus de −3). L'énoncé exige pourtant un seuil de couverture bloquant (§ 2.10), que `vitest` seul ne fournit pas. La validation écrite du formateur (étape 0) est donc indispensable.
+2. **Flux d'événements : socle ou bonus ?** Le § 2.3 demande qu'un contrôleur puisse répondre en « XML, HTML, texte brut, ou un flux d'événements ». La répartition ne prévoit le SSE qu'en bonus (§ 4.1). Il faut au minimum vérifier que le socle laisse cette porte ouverte.
+3. **Inscription avec un courriel déjà pris** (§ 3.1) : l'énoncé demande un conflit qui « ne révèle pas si le compte existe déjà », alors qu'un statut 409 le révèle en lui-même. Deux lectures : 409 avec un message générique, ou réponse identique dans tous les cas.
+4. **Carnet d'une autre utilisatrice : 404 ou 403 ?** Le § 2.9 impose 404 « et non 403 » pour ne pas révéler l'existence d'une ressource ; le § 3.2 parle d'un « accès refusé, et non une information sur l'existence ». Une seule règle à fixer pour toute l'API.
+5. **Gestionnaire d'erreurs central attribué deux fois** : il figure dans les tâches de C, mais le kernel le fait déjà (message générique en production compris).
+6. **Middlewares configurables depuis la configuration** (§ 2.5) : le type `Config` prévoit la limite de débit, mais rien pour la compression (taille minimale) ni la journalisation.
+7. **En-têtes de sécurité** : ils font partie de la configuration, mais leurs valeurs sont fixées dans le code et ne se règlent pas depuis l'environnement. À confirmer comme suffisant pour le § 2.9.
+8. **Conversion forcée dans le kernel** : `server.address() as AddressInfo` (`packages/framework/src/core/kernel.ts`). L'énoncé (§ 2.11) vise les types exposés à un tiers, pas ce code interne, mais un examinateur pourrait la relever.
