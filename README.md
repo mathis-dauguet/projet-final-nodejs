@@ -59,7 +59,7 @@ docker run -d --name carnet-voyage-db \
   --env-file .env \
   -p 127.0.0.1:5432:5432 \
   -v carnet-voyage-pgdata:/var/lib/postgresql \
-  postgres:18
+  postgres:19
 
 # Attendre que la base accepte les connexions
 until docker exec carnet-voyage-db pg_isready -h 127.0.0.1 -q; do sleep 1; done
