@@ -1,7 +1,7 @@
-## Summary
+## Résumé
 
-<!-- What this PR changes, and why. -->
+<!-- Ce que cette PR change, et pourquoi. -->
 
-## Checklist
+## Vérifications
 
-- [ ] Knowledge note added or updated in `_docs/connaissances/` if this PR introduces a new notion (or: not needed)
+- [ ] Fiche de connaissances ajoutée ou complétée dans `_docs/connaissances/` si cette PR introduit une notion nouvelle (sinon : pas nécessaire)

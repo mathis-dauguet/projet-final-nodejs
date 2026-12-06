@@ -6,6 +6,7 @@ Règles que l'équipe s'est fixées. Les règles imposées par le sujet ne sont 
 
 - **Messages de commit en anglais**.
 - **Commentaires dans le code en français**.
+- **Titres et descriptions de pull request en français**.
 
 ## Branches et pull requests
 

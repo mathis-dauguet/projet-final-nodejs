@@ -16,7 +16,7 @@ Un framework HTTP Node.js écrit from scratch en TypeScript (`packages/framework
 
 Le détail est dans [`_docs/conventions.md`](_docs/conventions.md). L'essentiel :
 
-- **Messages de commit en anglais, commentaires dans le code en français.**
+- **Messages de commit en anglais, commentaires dans le code en français, titres et descriptions de pull request en français.**
 - **Jamais de travail direct sur `main`** : une branche `feat/<sujet>` par tâche, puis une pull request avec une relecture et la CI verte.
 - **`npm run check`** (types, tests à 100 % de couverture, build) doit passer avant d'ouvrir ou de mettre à jour une PR.
 - **Aucune dépendance hors de la liste du § 5.2** de l'énoncé : la liste est limitative, toute autre dépendance rend le projet non conforme.
