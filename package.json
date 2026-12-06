@@ -1,5 +1,5 @@
 {
-  "name": "projet-final-nodejs",
+  "name": "carnet-voyage",
   "version": "1.0.0",
   "description": "Framework HTTP Node.js écrit from scratch en TypeScript, et API de carnet de voyage partagé construite avec lui",
   "workspaces": [
