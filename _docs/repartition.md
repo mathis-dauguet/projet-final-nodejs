@@ -1,6 +1,6 @@
 # Répartition du travail
 
-L'énoncé ([sujet.md](sujet.md)) fait foi. Cette répartition est une organisation interne : l'énoncé rappelle que **chaque membre doit pouvoir expliquer tout le projet**, y compris les parties écrites par les autres, et que le formateur peut interroger n'importe qui sur n'importe quelle partie.
+L'énoncé ([sujet.md](sujet.md)) fait foi. Cette répartition est une organisation interne : elle ne dispense personne de comprendre le reste du projet (voir [conventions.md](conventions.md#compréhension-du-code)).
 
 Chaque membre coche ses tâches au fur et à mesure.
 

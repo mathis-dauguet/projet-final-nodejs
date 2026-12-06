@@ -1,6 +1,6 @@
 # Framework Node.js — Sujet du projet final
 
-> Texte du sujet remis en forme depuis le PDF [carnet-voyage.pdf.pdf](carnet-voyage.pdf.pdf), sans modification du contenu (coquilles d'origine comprises). En cas de doute, le PDF fait foi.
+> Texte du sujet remis en forme depuis le PDF [carnet-voyage.pdf](carnet-voyage.pdf), sans modification du contenu (coquilles d'origine comprises). En cas de doute, le PDF fait foi.
 
 ## 1. Objectif du projet
 
