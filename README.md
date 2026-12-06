@@ -39,8 +39,13 @@ openssl rand -hex 32   # à coller dans JWT_SECRET (32 caractères minimum)
 Puis, dans `.env`, écrire `DATABASE_URL` en toutes lettres avec les mêmes valeurs que `POSTGRES_USER`, `POSTGRES_PASSWORD` et `POSTGRES_DB` :
 
 ```env
-DATABASE_URL=postgres://app:<le mot de passe généré>@localhost:5432/dbprojet-nodejs
+DATABASE_URL=postgres://udbcarnet:<le mot de passe généré>@localhost:5432/dbcarnet_voyage
 ```
+
+Deux pièges à éviter dans le `.env` :
+
+- il ne remplace pas les noms de variables : `postgres://POSTGRES_USER:POSTGRES_PASSWORD@…` est lu tel quel, il faut écrire les valeurs elles-mêmes ;
+- pas de guillemets autour des valeurs : Node les retire, mais `docker run --env-file` les garde dans la valeur (la base s'appellerait `"dbcarnet_voyage"`, guillemets compris).
 
 Le `.env` contient des secrets : il est ignoré par Git et ne doit jamais être commité. Au démarrage, l'API refuse de se lancer si une valeur manque ou est invalide, et le message nomme la valeur fautive.
 
@@ -50,36 +55,36 @@ En attendant le `docker-compose.yml`, la base se lance avec un simple conteneur.
 
 ```bash
 # Créer et démarrer le conteneur (à faire une seule fois)
-docker run -d --name projet-nodejs-db \
+docker run -d --name carnet-voyage-db \
   --env-file .env \
   -p 127.0.0.1:5432:5432 \
-  -v projet-nodejs-pgdata:/var/lib/postgresql \
+  -v carnet-voyage-pgdata:/var/lib/postgresql \
   postgres:18
 
 # Attendre que la base accepte les connexions
-until docker exec projet-nodejs-db pg_isready -h 127.0.0.1 -q; do sleep 1; done
+until docker exec carnet-voyage-db pg_isready -h 127.0.0.1 -q; do sleep 1; done
 
 # Créer les tables (rejouable sans risque)
-docker exec -i projet-nodejs-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+docker exec -i carnet-voyage-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < apps/api/database/schema.sql
 ```
 
 - `--env-file .env` transmet `POSTGRES_USER`, `POSTGRES_PASSWORD` et `POSTGRES_DB` au conteneur ;
 - `-p 127.0.0.1:5432:5432` n'ouvre le port que sur ta machine ;
-- `-v projet-nodejs-pgdata:…` range les données dans un volume nommé : elles survivent à l'arrêt du conteneur.
+- `-v carnet-voyage-pgdata:…` range les données dans un volume nommé : elles survivent à l'arrêt du conteneur.
 
 Pour arrêter et relancer la base :
 
 ```bash
-docker stop projet-nodejs-db    # arrêter (les données sont conservées)
-docker start projet-nodejs-db   # relancer
+docker stop carnet-voyage-db    # arrêter (les données sont conservées)
+docker start carnet-voyage-db   # relancer
 ```
 
 Pour repartir de zéro (supprime toutes les données) :
 
 ```bash
-docker rm -f projet-nodejs-db
-docker volume rm projet-nodejs-pgdata
+docker rm -f carnet-voyage-db
+docker volume rm carnet-voyage-pgdata
 ```
 
 Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine), remplacer `127.0.0.1:5432:5432` par `127.0.0.1:5433:5432` et mettre `5433` dans `DATABASE_URL`.
