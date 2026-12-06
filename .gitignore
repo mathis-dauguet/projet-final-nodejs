@@ -20,3 +20,6 @@ storage/
 *.log
 
 /cours
+
+# Énoncé du projet : copie locale, à ne pas publier (dépôt public)
+/_docs/sujet.md
