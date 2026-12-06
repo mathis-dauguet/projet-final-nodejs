@@ -33,6 +33,7 @@ Chaque membre doit pouvoir expliquer tout le projet en soutenance, y compris le 
 - **Les fiches sont en français**, écrites pour un membre de l'équipe qui ne connaît pas la notion, avec des questions de soutenance et leurs réponses.
 - **« Compris par »** : ne cocher que la case de l'utilisateur, et seulement s'il le confirme.
 - Quand une PR introduit une notion nouvelle, rappeler d'ajouter ou de compléter sa fiche (le modèle de PR le prévoit).
+- Commandes du projet (dossier `.claude/skills/`) : `/fiche [notion]` pour créer ou compléter une fiche, `/progression [membre]` pour voir ce qui reste à apprendre, `/quiz [fiche]` pour un quiz.
 
 ## Quiz
 

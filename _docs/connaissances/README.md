@@ -11,6 +11,10 @@ Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que 
 - Une PR qui introduit une notion nouvelle ajoute ou complète sa fiche (voir [conventions.md](../conventions.md#connaissances)).
 - **Une question sans réponse ?** Ouvre une issue avec le modèle « Question / notion à documenter » : celui qui sait répond, et la réponse devient une fiche.
 - **Claude Code propose les fiches** : le [`CLAUDE.md`](../../CLAUDE.md) du projet lui demande de proposer une fiche quand tu apprends ou demandes à comprendre une notion.
+- **Trois commandes Claude Code** (dans [`.claude/skills/`](../../.claude/skills/)) :
+  - `/quiz [fiche]` : passer le quiz d'une fiche ;
+  - `/fiche [notion]` : créer ou compléter une fiche ;
+  - `/progression [membre]` : voir les fiches qui restent à comprendre ou à réussir (`/progression équipe` pour les trois).
 
 ## Sommaire
 
@@ -23,3 +27,4 @@ Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que 
 | [Les index PostgreSQL](postgresql-index.md) | PostgreSQL | Adrien | Adrien | — |
 | [Le fichier `.env`](fichier-env.md) | Configuration | Adrien | Adrien | — |
 | [Le monorepo : `apps/`, `packages/` et workspaces](monorepo-workspaces.md) | Node.js | Adrien | Adrien | — |
+| [La couverture de tests et le seuil de 100 %](couverture-de-tests.md) | Tests | Adrien | — | — |
