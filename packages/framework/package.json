@@ -1,9 +1,13 @@
 {
   "name": "framework",
   "version": "0.1.0",
-  "description": "",
+  "description": "Framework HTTP Node.js en TypeScript : noyau, routage, middlewares, validation, Query Builder, sécurité et fichiers",
   "keywords": [],
-  "author": "",
+  "contributors": [
+    "Adrien",
+    "Mathis",
+    "Allan"
+  ],
   "license": "MIT",
   "type": "module",
   "devDependencies": {

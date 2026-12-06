@@ -1,7 +1,7 @@
 {
   "name": "projet-final-nodejs",
   "version": "1.0.0",
-  "description": "",
+  "description": "Framework HTTP Node.js écrit from scratch en TypeScript, et API de carnet de voyage partagé construite avec lui",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -15,16 +15,20 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LeMathoux/projet-final-nodejs.git"
+    "url": "git+https://github.com/mathis-dauguet/projet-final-nodejs.git"
   },
   "keywords": [],
-  "author": "",
+  "contributors": [
+    "Adrien",
+    "Mathis",
+    "Allan"
+  ],
   "license": "MIT",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/LeMathoux/projet-final-nodejs/issues"
+    "url": "https://github.com/mathis-dauguet/projet-final-nodejs/issues"
   },
-  "homepage": "https://github.com/LeMathoux/projet-final-nodejs#readme",
+  "homepage": "https://github.com/mathis-dauguet/projet-final-nodejs#readme",
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^5.1.1",
