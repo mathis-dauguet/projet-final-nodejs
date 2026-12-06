@@ -1,0 +1,22 @@
+# Connaissances de l'équipe
+
+Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que les autres ont écrit et ce qu'une IA a produit (§ 5.3), et le formateur peut interroger n'importe qui sur n'importe quelle partie. Ce dossier partage ce que chacun apprend, pour que personne ne soit seul à savoir.
+
+## Comment ça marche
+
+- **Une fiche par notion**, dans ce dossier. Pour en créer une, copier [`_modele.md`](_modele.md) sous un nom parlant (`postgresql-index.md`, `docker-compose.md`…) et l'ajouter au sommaire ci-dessous.
+- **Une fiche se complète** : si tu apprends quelque chose de plus sur une notion qui a déjà sa fiche, ajoute-le plutôt que d'en créer une autre.
+- **La case « Compris par »** se coche quand tu as lu la fiche et que tu saurais l'expliquer en soutenance. La colonne du sommaire montre ce qui reste à apprendre.
+- Une PR qui introduit une notion nouvelle ajoute ou complète sa fiche (voir [conventions.md](../conventions.md#connaissances)).
+
+## Sommaire
+
+| Fiche | Catégorie | Auteur | Compris par |
+| --- | --- | --- | --- |
+| [Docker : image, conteneur, volume, réseau](docker-image-conteneur-volume-reseau.md) | Docker | Adrien | Adrien |
+| [Docker Compose et `docker run`](docker-compose.md) | Docker | Adrien | Adrien |
+| [`localhost` ou nom de conteneur](localhost-ou-nom-de-conteneur.md) | Docker | Adrien | Adrien |
+| [PostgreSQL face à MySQL](postgresql-vs-mysql.md) | PostgreSQL | Adrien | Adrien |
+| [Les index PostgreSQL](postgresql-index.md) | PostgreSQL | Adrien | Adrien |
+| [Le fichier `.env`](fichier-env.md) | Configuration | Adrien | Adrien |
+| [Le monorepo : `apps/`, `packages/` et workspaces](monorepo-workspaces.md) | Node.js | Adrien | Adrien |
