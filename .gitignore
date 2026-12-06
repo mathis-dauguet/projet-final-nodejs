@@ -11,6 +11,9 @@ coverage/
 .env.*
 !.env.example
 
+# Réglages personnels de Claude Code (les commandes de .claude/skills/ restent partagées)
+.claude/settings.local.json
+
 # Uploaded files
 uploads/
 storage/

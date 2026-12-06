@@ -6,6 +6,7 @@ Règles que l'équipe s'est fixées. Les règles imposées par le sujet ne sont 
 
 - **Messages de commit en anglais**.
 - **Commentaires dans le code en français**.
+- **Descriptions de pull request en français**.
 
 ## Branches et pull requests
 
@@ -17,6 +18,13 @@ Règles que l'équipe s'est fixées. Les règles imposées par le sujet ne sont 
 ## Compréhension du code
 
 **Chaque membre doit pouvoir expliquer tout le code**, y compris celui des autres et celui produit avec une IA : le formateur peut interroger n'importe qui sur n'importe quelle partie. La relecture des PR sert donc aussi à comprendre le travail des autres, pas seulement à le valider.
+
+## Connaissances
+
+Ce que chacun apprend en travaillant (une notion, un outil, un choix d'architecture) va dans une fiche de [`_docs/connaissances/`](connaissances/README.md), pour que les deux autres puissent le comprendre aussi.
+
+- **Une PR qui introduit une notion nouvelle ajoute ou complète sa fiche.** Le modèle de PR le rappelle.
+- **Relire une PR, c'est aussi lire ses fiches**, puis cocher sa case « Compris par » quand on saurait l'expliquer en soutenance.
 
 ## Dépendances
 
