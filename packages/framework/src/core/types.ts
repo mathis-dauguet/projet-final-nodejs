@@ -12,6 +12,11 @@ export interface Config {
   upload: { dir: string; maxSize: number; allowedTypes: string[] }
   securityHeaders: Record<string, string>
   rateLimit: { max: number; windowMs: number }
+  /** Taille minimale compressée, en octets. */
+  compression: { threshold: number }
+  logging: { enabled: boolean }
+  /** IP du client lue dans X-Forwarded-For (seulement derrière un proxy). */
+  trustProxy: boolean
   bodyLimit: number
   apiDefaultVersion: string
 }
@@ -57,6 +62,11 @@ export interface HttpResponse {
 export type Next = () => Promise<HttpResponse>
 export type Handler = (ctx: Context) => HttpResponse | Promise<HttpResponse>
 export type Middleware = (ctx: Context, next: Next) => HttpResponse | Promise<HttpResponse>
+
+/** Le kernel appelle close() à l'arrêt. */
+export interface ClosableMiddleware extends Middleware {
+  close(): void | Promise<void>
+}
 
 /** Base de données ouverte et fermée par le kernel (ex. le pool du Query Builder). */
 export interface Database {

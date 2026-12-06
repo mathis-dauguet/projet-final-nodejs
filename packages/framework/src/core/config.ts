@@ -27,12 +27,32 @@ const list = (value: string | undefined): string[] =>
     .map((item) => item.trim())
     .filter((item) => item !== '')
 
+/** Au-delà, Node ramène le délai d'un setTimeout à 1 ms. */
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+/** Seulement "true" ou "false" : une faute de frappe (TRUST_PROXY=1) est signalée. */
+const flag = (env: Env, name: string, fallback: boolean, problems: string[]): boolean => {
+  const value = env[name]
+  if (value === undefined || value === '') return fallback
+  if (value === 'true' || value === 'false') return value === 'true'
+  problems.push(`${name} must be true or false`)
+  return fallback
+}
+
 /**
  * Seul endroit du projet qui lit l'environnement.
  * Les secrets n'ont pas de valeur par défaut : ils restent vides et
  * validateConfig refusera de démarrer.
  */
-export const loadConfig = (env: Env): Config => ({
+export const loadConfig = (env: Env): Config => {
+  const problems: string[] = []
+  const config = buildConfig(env, problems)
+  // Un booléen invalide n'a pas de valeur dans Config : on refuse dès la lecture.
+  if (problems.length > 0) throw new ConfigError(problems)
+  return config
+}
+
+const buildConfig = (env: Env, problems: string[]): Config => ({
   env: env.NODE_ENV ?? 'development',
   host: env.HOST ?? '127.0.0.1',
   port: Number(env.PORT ?? 3000),
@@ -43,7 +63,7 @@ export const loadConfig = (env: Env): Config => ({
   },
   bcryptCost: Number(env.BCRYPT_COST ?? 12),
   cors: {
-    enabled: env.CORS_ENABLED === 'true',
+    enabled: flag(env, 'CORS_ENABLED', false, problems),
     origins: list(env.CORS_ORIGINS),
   },
   upload: {
@@ -56,6 +76,9 @@ export const loadConfig = (env: Env): Config => ({
     max: Number(env.RATE_LIMIT_MAX ?? 100),
     windowMs: Number(env.RATE_LIMIT_WINDOW_MS ?? 60_000),
   },
+  compression: { threshold: Number(env.COMPRESSION_THRESHOLD ?? 1024) },
+  logging: { enabled: flag(env, 'LOG_ENABLED', true, problems) },
+  trustProxy: flag(env, 'TRUST_PROXY', false, problems),
   bodyLimit: Number(env.BODY_LIMIT ?? 1024 * 1024),
   apiDefaultVersion: env.API_DEFAULT_VERSION ?? 'v1',
 })
@@ -82,7 +105,12 @@ export const checkConfig = (config: Config): string[] => {
   if (!isInt(config.upload.maxSize, 1)) problems.push('UPLOAD_MAX_SIZE must be a positive integer (bytes)')
   if (config.upload.allowedTypes.length === 0) problems.push('UPLOAD_ALLOWED_TYPES is required')
   if (!isInt(config.rateLimit.max, 1)) problems.push('RATE_LIMIT_MAX must be a positive integer')
-  if (!isInt(config.rateLimit.windowMs, 1)) problems.push('RATE_LIMIT_WINDOW_MS must be a positive integer (ms)')
+  if (!isInt(config.rateLimit.windowMs, 1, MAX_TIMER_MS)) {
+    problems.push(`RATE_LIMIT_WINDOW_MS must be an integer between 1 and ${MAX_TIMER_MS} (ms)`)
+  }
+  if (!isInt(config.compression.threshold, 0)) {
+    problems.push('COMPRESSION_THRESHOLD must be a non-negative integer (bytes)')
+  }
   if (!isInt(config.bodyLimit, 1)) problems.push('BODY_LIMIT must be a positive integer (bytes)')
   if (!/^v\d+$/.test(config.apiDefaultVersion)) problems.push('API_DEFAULT_VERSION must look like v1, v2...')
   return problems

@@ -2,10 +2,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { Route, type Resolution } from '../routing/router'
 import { validateConfig } from './config'
-import { errorToResponse, HttpError } from './errors'
+import { errorToResponse, HttpError, reportError } from './errors'
 import { compose } from './pipeline'
 import { toPayload, writePayload, type Payload } from './response'
-import type { Config, Context, Database, Handler, HttpResponse, Middleware } from './types'
+import type { ClosableMiddleware, Config, Context, Database, Handler, HttpResponse, Middleware } from './types'
+
+const isClosable = (middleware: Middleware): middleware is ClosableMiddleware =>
+  'close' in middleware && typeof middleware.close === 'function'
 
 export interface KernelOptions {
   /** Middlewares globaux, exécutés dans leur ordre d'enregistrement. */
@@ -14,6 +17,18 @@ export interface KernelOptions {
   database?: Database
   /** Écoute SIGINT / SIGTERM pour un arrêt propre (true par défaut). */
   handleSignals?: boolean
+}
+
+/**
+ * Derrière un proxy, la socket donne l'IP du proxy : on prend la dernière entrée
+ * de X-Forwarded-For, ajoutée par lui (les autres peuvent être forgées).
+ */
+export const clientIp = (req: IncomingMessage, trustProxy: boolean): string => {
+  const socketIp = req.socket.remoteAddress ?? ''
+  const forwarded = req.headers['x-forwarded-for']
+  if (!trustProxy || typeof forwarded !== 'string') return socketIp
+  const last = forwarded.slice(forwarded.lastIndexOf(',') + 1).trim()
+  return last === '' ? socketIp : last
 }
 
 /**
@@ -93,6 +108,10 @@ export class Kernel {
       server.close(() => resolve())
       server.closeIdleConnections()
     })
+    // Libère les ressources des middlewares (minuteries de rateLimit...).
+    for (const middleware of new Set([...this.#middlewares, ...Route.middlewares()])) {
+      if (isClosable(middleware)) await middleware.close()
+    }
     await this.#database?.close()
   }
 
@@ -104,6 +123,7 @@ export class Kernel {
       const response = await this.#dispatch(req, res)
       payload = toPayload(response)
     } catch (err) {
+      reportError(err, `${req.method} ${req.url}`)
       payload = toPayload(errorToResponse(err, production))
     }
     try {
@@ -111,6 +131,7 @@ export class Kernel {
     } catch (err) {
       // writeHead refuse un en-tête ou un statut invalide renvoyé par un contrôleur :
       // rien n'a encore été envoyé, on répond 500 au lieu de laisser fuir la promesse.
+      reportError(err, `${req.method} ${req.url}`)
       await writePayload(res, toPayload(errorToResponse(err, production)))
     }
   }
@@ -124,7 +145,7 @@ export class Kernel {
       method,
       path: url.pathname,
       headers: req.headers,
-      ip: req.socket.remoteAddress ?? '',
+      ip: clientIp(req, this.config.trustProxy),
       params: {},
       query: url.searchParams,
       version: this.config.apiDefaultVersion,
