@@ -8,6 +8,8 @@ Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que 
 - **Une fiche se complète** : si tu apprends quelque chose de plus sur une notion qui a déjà sa fiche, ajoute-le plutôt que d'en créer une autre.
 - **La case « Compris par »** se coche quand tu as lu la fiche et que tu saurais l'expliquer en soutenance. La colonne du sommaire montre ce qui reste à apprendre.
 - Une PR qui introduit une notion nouvelle ajoute ou complète sa fiche (voir [conventions.md](../conventions.md#connaissances)).
+- **Une question sans réponse ?** Ouvre une issue avec le modèle « Question / notion à documenter » : celui qui sait répond, et la réponse devient une fiche.
+- **Claude Code propose les fiches** : le [`CLAUDE.md`](../../CLAUDE.md) du projet lui demande de proposer une fiche quand tu apprends ou demandes à comprendre une notion.
 
 ## Sommaire
 
