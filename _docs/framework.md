@@ -93,3 +93,69 @@ Un middleware qui garde des ressources expose `close()` (type `ClosableMiddlewar
 Les booléens de la configuration (`CORS_ENABLED`, `LOG_ENABLED`, `TRUST_PROXY`) n'acceptent que `true` ou `false` : `TRUST_PROXY=1` est refusé au démarrage au lieu de valoir `false` en silence.
 
 Derrière un reverse proxy, `TRUST_PROXY=true` fait lire l'IP du client dans la dernière entrée de `X-Forwarded-For` (celle ajoutée par notre proxy) : sans cela, toutes les requêtes auraient l'IP du proxy, et la limitation de débit les compterait ensemble.
+
+## Validation
+
+Le corps d'une requête (`ctx.body`) et ses paramètres (`ctx.query`) arrivent de l'extérieur : leur type est `unknown`. Le validateur vérifie qu'ils correspondent à un schéma et renvoie une valeur **typée et nettoyée** : le type de sortie du schéma est le type d'entrée du contrôleur, sans aucune conversion.
+
+```ts
+import { type Handler, type Infer, v } from 'framework'
+
+const createJourney = v.object({
+  title: v.string().trim().min(3).max(200),
+  summary: v.string().max(2000).default(''),
+  visibility: v.enum(['private', 'public']).default('private'),
+  tags: v.array(v.string().min(2)).max(10).optional(),
+})
+
+type CreateJourney = Infer<typeof createJourney>
+// { title: string; summary: string; visibility: 'private' | 'public'; tags?: string[] | undefined }
+
+const store: Handler = ({ body }) => {
+  const input = createJourney.parse(body)   // input : CreateJourney, ou erreur 422
+  // ...
+}
+```
+
+| Schéma | Règles |
+| --- | --- |
+| `v.string()` | `.min(n)`, `.max(n)` (longueur), `.regex(motif, message?)`, `.email()`, `.trim()` |
+| `v.number()` | `.int()`, `.min(n)`, `.max(n)` (bornes incluses), `.positive()`, `.negative()`, `.nonNegative()`, `.coerce()` ; refuse `NaN` et `Infinity` |
+| `v.boolean()` | |
+| `v.enum([...])` | une valeur parmi une liste ; le type est l'union des valeurs |
+| `v.array(schéma)` | `.min(n)`, `.max(n)` (nombre d'éléments) ; chaque élément est validé par le schéma |
+| `v.object({...})` | un schéma par clé, imbrications comprises |
+| tous | `.optional()` (valeur absente acceptée), `.default(valeur)` (remplace une valeur absente) |
+
+Points à connaître :
+
+- **Clés non déclarées retirées** : `v.object()` ne recopie que les clés de son schéma. Un champ glissé par le client (`role`, `id`, `authorId`...) disparaît sans erreur. Les propriétés héritées du prototype et un `__proto__` envoyé en JSON sont ignorés.
+- **Toutes les erreurs d'un coup** : la validation ne s'arrête pas à la première erreur. `parse()` lève une `ValidationError` (une `HttpError` 422) que le kernel ou `errorHandler` transforme en réponse au format unique :
+
+  ```json
+  {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Request validation failed",
+      "details": [
+        { "path": "title", "code": "TOO_SHORT", "message": "Must be at least 3 characters" },
+        { "path": "steps.1.position", "code": "NEGATIVE", "message": "Must be 0 or greater" }
+      ]
+    }
+  }
+  ```
+
+  Codes : `REQUIRED` (valeur absente), `INVALID_TYPE` (mauvais type, `null` compris), `TOO_SHORT`, `TOO_LONG`, `PATTERN_MISMATCH`, `INVALID_EMAIL`, `NOT_INTEGER`, `TOO_SMALL`, `TOO_BIG`, `NOT_POSITIVE`, `NOT_NEGATIVE`, `NEGATIVE`, `NOT_ALLOWED`, `TOO_FEW_ITEMS`, `TOO_MANY_ITEMS`.
+- **Paramètres d'URL et formulaires** : ils n'envoient que des chaînes. `.coerce()` fait accepter un nombre écrit en chaîne (`"2"` → `2`) ; sans lui, une chaîne est refusée là où un nombre est attendu, ce qui est le comportement voulu pour du JSON.
+
+  ```ts
+  const listQuery = v.object({
+    page: v.number().int().min(1).coerce().default(1),
+    limit: v.number().int().min(1).coerce().default(20),
+  })
+  const { page, limit } = listQuery.parse(Object.fromEntries(query))
+  ```
+- **Clé facultative absente** : elle reste absente de l'objet renvoyé, au lieu de valoir `undefined`. Une clé avec `.default()` a toujours une valeur.
+- **Ordre des étapes** : les règles d'une chaîne s'appliquent dans l'ordre d'écriture. `v.string().trim().min(3)` retire les espaces avant de mesurer la longueur.
+- **Schémas immuables** : chaque méthode renvoie un nouveau schéma. Un schéma de base peut être réutilisé sans risque.
+- **`check(valeur, chemin)`** fait la même vérification que `parse()` sans lever d'erreur : il renvoie `{ ok: true, value }` ou `{ ok: false, issues }`.
