@@ -28,3 +28,4 @@ Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que 
 | [Le fichier `.env`](fichier-env.md) | Configuration | Adrien | Adrien | — |
 | [Le monorepo : `apps/`, `packages/` et workspaces](monorepo-workspaces.md) | Node.js | Adrien | Adrien | — |
 | [La couverture de tests et le seuil de 100 %](couverture-de-tests.md) | Tests | Adrien | — | — |
+| [Le validateur : pourquoi en plus de TypeScript, et comment il marche](validateur.md) | Framework | Adrien | — | — |
