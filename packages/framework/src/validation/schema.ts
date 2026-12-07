@@ -75,6 +75,9 @@ export abstract class Schema<Output> {
   }
 }
 
+/** Type de la valeur validée par un schéma : `type Input = Infer<typeof schema>`. */
+export type Infer<S extends Schema<unknown>> = S extends Schema<infer Output> ? Output : never
+
 export class OptionalSchema<T> extends Schema<T | undefined> {
   /** Repère utilisé par v.object() pour rendre la clé facultative dans le type inféré. */
   readonly isOptional = true
