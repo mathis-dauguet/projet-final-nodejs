@@ -12,6 +12,17 @@ export const checkOperator = (operator: string): string => {
   return operator.toUpperCase()
 }
 
+/** Les langues de la recherche plein texte. 'simple' ne retire ni les mots courants ni les terminaisons. */
+export type SearchLanguage = 'french' | 'english' | 'simple'
+
+const LANGUAGES: ReadonlySet<string> = new Set(['french', 'english', 'simple'])
+
+/** Vérifie la langue : elle entre dans le SQL sous forme de texte, comme dans l'index de recherche. */
+export const checkLanguage = (language: string): string => {
+  if (!LANGUAGES.has(language)) throw new QueryBuilderError(`Invalid search language: ${JSON.stringify(language)}`)
+  return language
+}
+
 /**
  * Une condition du WHERE, gardée sous forme de données : les noms sont déjà
  * vérifiés et mis entre guillemets, les valeurs restent à part jusqu'à la compilation.
@@ -20,6 +31,7 @@ export type Condition =
   | { kind: 'compare'; column: string; operator: string; value: Exclude<SqlValue, null> }
   | { kind: 'in'; column: string; values: readonly Exclude<SqlValue, null>[] }
   | { kind: 'null'; column: string; negate: boolean }
+  | { kind: 'search'; columns: readonly string[]; language: string; term: string }
 
 const compileOne = (condition: Condition, params: Params): string => {
   switch (condition.kind) {
@@ -31,6 +43,9 @@ const compileOne = (condition: Condition, params: Params): string => {
       return `${condition.column} IN (${condition.values.map((value) => params.add(value)).join(', ')})`
     case 'null':
       return `${condition.column} IS ${condition.negate ? 'NOT ' : ''}NULL`
+    case 'search':
+      // Même expression que l'index journeys_search_idx : sinon PostgreSQL ne l'utiliserait pas.
+      return `to_tsvector('${condition.language}', ${condition.columns.join(" || ' ' || ")}) @@ plainto_tsquery('${condition.language}', ${params.add(condition.term)})`
   }
 }
 
