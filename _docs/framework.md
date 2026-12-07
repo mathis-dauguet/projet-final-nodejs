@@ -122,10 +122,11 @@ const store: Handler = ({ body }) => {
 | `v.string()` | `.min(n)`, `.max(n)` (longueur), `.regex(motif, message?)`, `.email()`, `.trim()` |
 | `v.number()` | `.int()`, `.min(n)`, `.max(n)` (bornes incluses), `.positive()`, `.negative()`, `.nonNegative()`, `.coerce()` ; refuse `NaN` et `Infinity` |
 | `v.boolean()` | |
+| `v.date()` | un objet `Date` valide (ce que PostgreSQL renvoie pour `TIMESTAMPTZ` et `DATE`) ; `.coerce()` accepte aussi une date ISO en chaîne (`"2026-12-07"`) |
 | `v.enum([...])` | une valeur parmi une liste ; le type est l'union des valeurs |
 | `v.array(schéma)` | `.min(n)`, `.max(n)` (nombre d'éléments) ; chaque élément est validé par le schéma |
 | `v.object({...})` | un schéma par clé, imbrications comprises |
-| tous | `.optional()` (valeur absente acceptée), `.default(valeur)` (remplace une valeur absente) |
+| tous | `.optional()` (valeur absente acceptée), `.nullable()` (`null` accepté), `.default(valeur)` (remplace une valeur absente) |
 
 Points à connaître :
 
@@ -155,7 +156,7 @@ Points à connaître :
   })
   const { page, limit } = listQuery.parse(Object.fromEntries(query))
   ```
-- **Clé facultative absente** : elle reste absente de l'objet renvoyé, au lieu de valoir `undefined`. Une clé avec `.default()` a toujours une valeur.
+- **Clé facultative absente** : elle reste absente de l'objet renvoyé, au lieu de valoir `undefined`. Une clé avec `.default()` a toujours une valeur. Une clé `.nullable()` doit être présente, mais peut valoir `null` : c'est le cas des colonnes SQL sans valeur (`cover_path`, `deleted_at`).
 - **Ordre des étapes** : les règles d'une chaîne s'appliquent dans l'ordre d'écriture. `v.string().trim().min(3)` retire les espaces avant de mesurer la longueur.
 - **Schémas immuables** : chaque méthode renvoie un nouveau schéma. Un schéma de base peut être réutilisé sans risque.
 - **`check(valeur, chemin)`** fait la même vérification que `parse()` sans lever d'erreur : il renvoie `{ ok: true, value }` ou `{ ok: false, issues }`.

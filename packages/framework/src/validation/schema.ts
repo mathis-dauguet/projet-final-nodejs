@@ -73,14 +73,17 @@ export abstract class Schema<Output> {
   default(value: Output): DefaultSchema<Output> {
     return new DefaultSchema(this, value)
   }
+
+  /** La valeur peut être null (une colonne SQL sans valeur, par exemple). */
+  nullable(): NullableSchema<Output> {
+    return new NullableSchema(this)
+  }
 }
 
 /** Type de la valeur validée par un schéma : `type Input = Infer<typeof schema>`. */
 export type Infer<S extends Schema<unknown>> = S extends Schema<infer Output> ? Output : never
 
 export class OptionalSchema<T> extends Schema<T | undefined> {
-  /** Repère utilisé par v.object() pour rendre la clé facultative dans le type inféré. */
-  readonly isOptional = true
   readonly #inner: Schema<T>
 
   constructor(inner: Schema<T>) {
@@ -90,6 +93,19 @@ export class OptionalSchema<T> extends Schema<T | undefined> {
 
   check(value: unknown, path: string): ParseResult<T | undefined> {
     return value === undefined ? success(undefined) : this.#inner.check(value, path)
+  }
+}
+
+export class NullableSchema<T> extends Schema<T | null> {
+  readonly #inner: Schema<T>
+
+  constructor(inner: Schema<T>) {
+    super()
+    this.#inner = inner
+  }
+
+  check(value: unknown, path: string): ParseResult<T | null> {
+    return value === null ? success(null) : this.#inner.check(value, path)
   }
 }
 

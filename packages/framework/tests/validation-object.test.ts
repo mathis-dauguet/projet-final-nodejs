@@ -133,3 +133,47 @@ describe('type inference', () => {
     expectTypeOf(input.coverPath).toEqualTypeOf<string | undefined>()
   })
 })
+
+describe('nullable keys', () => {
+  // Une ligne de la table journeys, telle que PostgreSQL la renvoie.
+  const journeyRow = v.object({
+    id: v.number().int(),
+    title: v.string(),
+    cover_path: v.string().nullable(),
+    deleted_at: v.date().nullable(),
+    created_at: v.date(),
+  })
+
+  it('keeps a null value, unlike an absent optional key', () => {
+    const created = new Date('2026-12-07T10:00:00Z')
+    expect(journeyRow.parse({ id: 1, title: 'Lyon', cover_path: null, deleted_at: null, created_at: created })).toEqual({
+      id: 1,
+      title: 'Lyon',
+      cover_path: null,
+      deleted_at: null,
+      created_at: created,
+    })
+  })
+
+  it('still requires a nullable key to be present', () => {
+    expect(paths(journeyRow.check({ id: 1, title: 'Lyon', deleted_at: null, created_at: new Date() }, ''))).toEqual([
+      'cover_path REQUIRED',
+    ])
+  })
+
+  it('infers a required key that may be null', () => {
+    expectTypeOf<Infer<typeof journeyRow>>().toEqualTypeOf<{
+      id: number
+      title: string
+      cover_path: string | null
+      deleted_at: Date | null
+      created_at: Date
+    }>()
+  })
+
+  it('infers an optional key whatever the order of optional() and nullable()', () => {
+    const schema = v.object({ a: v.string().optional().nullable(), b: v.string().nullable().optional() })
+    expectTypeOf<Infer<typeof schema>>().toEqualTypeOf<{ a?: string | null | undefined; b?: string | null | undefined }>()
+    expect(schema.parse({})).toEqual({})
+  })
+})
