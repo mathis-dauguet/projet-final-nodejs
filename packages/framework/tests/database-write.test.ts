@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { QueryBuilderError } from '../src/database/identifier'
 import { Query } from '../src/database/query'
 
-const table = (name: string) => new Query(name)
+const table = (name: string) => Query.table(name)
 
 describe('insert', () => {
   it('inserts one row with bound values', () => {

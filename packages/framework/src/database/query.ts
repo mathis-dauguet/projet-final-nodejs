@@ -7,6 +7,8 @@ import {
   type Condition,
   type SearchLanguage,
 } from './condition'
+import { type Schema, v } from '../validation/index'
+import { Executable, type Executor } from './execute'
 import { quoteColumn, quoteName, quoteSelectable, QueryBuilderError } from './identifier'
 import { checkCount, type CompiledQuery, Params, type SqlValue } from './sql'
 import { DeleteQuery, InsertQuery, type Row, UpdateQuery } from './write'
@@ -25,6 +27,7 @@ interface Having {
 
 /** Tout ce qui décrit une requête SELECT. Les noms y sont déjà vérifiés et mis entre guillemets. */
 interface QueryState {
+  executor: Executor | undefined
   table: string
   columns: readonly string[]
   joins: readonly string[]
@@ -36,17 +39,29 @@ interface QueryState {
   offset: number | undefined
 }
 
+// La ligne renvoyée par count().
+const countRow = v.object({ count: v.number().int() })
+
 /**
  * Une requête SELECT, construite morceau par morceau. Elle est immuable : chaque
  * méthode renvoie une nouvelle requête, l'originale ne change pas. On peut donc
  * partir d'une requête de base et en tirer plusieurs (le total, puis une page).
+ *
+ * Le constructeur est privé : on passe par Query.table() (ou db.table()), qui vérifie le nom.
  */
-export class Query {
+export class Query extends Executable {
   readonly #state: QueryState
 
-  constructor(table: string, state?: QueryState) {
-    this.#state = state ?? {
-      table: quoteName(table),
+  private constructor(state: QueryState) {
+    super()
+    this.#state = state
+  }
+
+  /** Une requête sur `table`. Sans `executor`, elle ne sait que se compiler (toSQL). */
+  static table(name: string, executor?: Executor): Query {
+    return new Query({
+      executor,
+      table: quoteName(name),
       columns: [],
       joins: [],
       conditions: [],
@@ -55,7 +70,11 @@ export class Query {
       orders: [],
       limit: undefined,
       offset: undefined,
-    }
+    })
+  }
+
+  protected get executor(): Executor | undefined {
+    return this.#state.executor
   }
 
   /** Colonnes à sélectionner. S'ajoutent à celles déjà choisies ; toutes (*) si aucune. */
@@ -147,19 +166,45 @@ export class Query {
   /** Insère une ou plusieurs lignes. À appeler sur la table seule : db.table('users').insert({...}). */
   insert(rows: Row | readonly Row[]): InsertQuery {
     this.#onlyTable('insert', false)
-    return InsertQuery.create(this.#state.table, Array.isArray(rows) ? rows : [rows])
+    return InsertQuery.create(this.#state.executor, this.#state.table, Array.isArray(rows) ? rows : [rows])
   }
 
   /** Modifie les lignes qui vérifient les where(). Refusé sans where(). */
   update(values: Row): UpdateQuery {
     this.#onlyTable('update', true)
-    return UpdateQuery.create(this.#state.table, values, this.#state.conditions)
+    return UpdateQuery.create(this.#state.executor, this.#state.table, values, this.#state.conditions)
   }
 
   /** Supprime les lignes qui vérifient les where(). Refusé sans where(). */
   delete(): DeleteQuery {
     this.#onlyTable('delete', true)
-    return DeleteQuery.create(this.#state.table, this.#state.conditions)
+    return DeleteQuery.create(this.#state.executor, this.#state.table, this.#state.conditions)
+  }
+
+  /** La première ligne (avec LIMIT 1), ou undefined. */
+  override first(): Promise<unknown>
+  override first<T>(schema: Schema<T>): Promise<T | undefined>
+  override async first<T>(schema?: Schema<T>): Promise<unknown> {
+    const page = this.limit(1)
+    const rows = schema === undefined ? await page.get() : await page.get(schema)
+    return rows[0]
+  }
+
+  /**
+   * Le nombre de lignes de la requête, sans tri ni pagination : le total à renvoyer
+   * avec une page. Les filtres, jointures et regroupements sont gardés.
+   */
+  async count(): Promise<number> {
+    const counted = new Query({ ...this.#state, columns: ['1'], orders: [], limit: undefined, offset: undefined })
+    const inner = counted.toSQL()
+    const total = new CountQuery(this.#state.executor, {
+      text: `SELECT COUNT(*)::integer AS "count" FROM (${inner.text}) AS "rows"`,
+      values: inner.values,
+    })
+    const row = await total.first(countRow)
+    // COUNT(*) renvoie toujours une ligne : son absence serait un bug de la base ou du pilote.
+    if (row === undefined) throw new QueryBuilderError('count() returned no row')
+    return row.count
   }
 
   /** Le texte SQL et ses valeurs, sans rien exécuter : pour les tests et le débogage. */
@@ -211,6 +256,26 @@ export class Query {
 
   // Immuable : une nouvelle requête avec les champs modifiés, l'originale ne change pas.
   #with(changes: Partial<QueryState>): Query {
-    return new Query(this.#state.table, { ...this.#state, ...changes })
+    return new Query({ ...this.#state, ...changes })
+  }
+}
+
+/** La requête de count() : un SQL déjà compilé, exécuté sur le même pool ou la même transaction. */
+class CountQuery extends Executable {
+  readonly #executor: Executor | undefined
+  readonly #compiled: CompiledQuery
+
+  constructor(executor: Executor | undefined, compiled: CompiledQuery) {
+    super()
+    this.#executor = executor
+    this.#compiled = compiled
+  }
+
+  protected get executor(): Executor | undefined {
+    return this.#executor
+  }
+
+  toSQL(): CompiledQuery {
+    return this.#compiled
   }
 }

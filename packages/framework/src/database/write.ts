@@ -1,4 +1,5 @@
 import { compileWhere, type Condition } from './condition'
+import { Executable, type Executor } from './execute'
 import { quoteColumn, quoteSelectable, QueryBuilderError } from './identifier'
 import { type CompiledQuery, Params, type SqlValue } from './sql'
 
@@ -28,6 +29,7 @@ const sameColumnsError = (index: number): QueryBuilderError =>
   new QueryBuilderError(`insert(): row ${index} does not have the same columns as row 0`)
 
 interface InsertState {
+  executor: Executor | undefined
   table: string
   columns: readonly string[]
   rows: readonly (readonly SqlValue[])[]
@@ -38,15 +40,20 @@ interface InsertState {
  * INSERT INTO ... VALUES ..., une ou plusieurs lignes.
  * Le constructeur est privé : on passe par create(), qui vérifie tout.
  */
-export class InsertQuery {
+export class InsertQuery extends Executable {
   readonly #state: InsertState
 
   private constructor(state: InsertState) {
+    super()
     this.#state = state
   }
 
+  protected get executor(): Executor | undefined {
+    return this.#state.executor
+  }
+
   /** `table` est déjà vérifiée et entre guillemets (elle vient d'une Query). */
-  static create(table: string, rows: readonly Row[]): InsertQuery {
+  static create(executor: Executor | undefined, table: string, rows: readonly Row[]): InsertQuery {
     const first = rows[0]
     if (first === undefined) throw new QueryBuilderError('insert() needs at least one row')
     const columns = definedEntries(first).map(([column]) => column)
@@ -62,7 +69,7 @@ export class InsertQuery {
         return value
       })
     })
-    return new InsertQuery({ table, columns: columns.map(quoteColumn), rows: values, returning: [] })
+    return new InsertQuery({ executor, table, columns: columns.map(quoteColumn), rows: values, returning: [] })
   }
 
   /** Colonnes renvoyées par PostgreSQL après l'écriture (par exemple l'identifiant créé). */
@@ -80,6 +87,7 @@ export class InsertQuery {
 }
 
 interface UpdateState {
+  executor: Executor | undefined
   table: string
   values: readonly (readonly [string, SqlValue])[]
   conditions: readonly Condition[]
@@ -87,20 +95,25 @@ interface UpdateState {
 }
 
 /** UPDATE ... SET ... WHERE ... : sans where(), refusé. Constructeur privé, comme InsertQuery. */
-export class UpdateQuery {
+export class UpdateQuery extends Executable {
   readonly #state: UpdateState
 
   private constructor(state: UpdateState) {
+    super()
     this.#state = state
   }
 
+  protected get executor(): Executor | undefined {
+    return this.#state.executor
+  }
+
   /** `table` et `conditions` sont déjà vérifiées (elles viennent d'une Query). */
-  static create(table: string, values: Row, conditions: readonly Condition[]): UpdateQuery {
+  static create(executor: Executor | undefined, table: string, values: Row, conditions: readonly Condition[]): UpdateQuery {
     requireWhere('update', conditions)
     const entries = definedEntries(values)
     if (entries.length === 0) throw new QueryBuilderError('update() needs at least one column with a value')
     const quoted = entries.map(([column, value]) => [quoteColumn(column), value] as const)
-    return new UpdateQuery({ table, values: quoted, conditions, returning: [] })
+    return new UpdateQuery({ executor, table, values: quoted, conditions, returning: [] })
   }
 
   returning(...columns: string[]): UpdateQuery {
@@ -118,23 +131,29 @@ export class UpdateQuery {
 }
 
 interface DeleteState {
+  executor: Executor | undefined
   table: string
   conditions: readonly Condition[]
   returning: readonly string[]
 }
 
 /** DELETE FROM ... WHERE ... : sans where(), refusé. Constructeur privé, comme InsertQuery. */
-export class DeleteQuery {
+export class DeleteQuery extends Executable {
   readonly #state: DeleteState
 
   private constructor(state: DeleteState) {
+    super()
     this.#state = state
   }
 
+  protected get executor(): Executor | undefined {
+    return this.#state.executor
+  }
+
   /** `table` et `conditions` sont déjà vérifiées (elles viennent d'une Query). */
-  static create(table: string, conditions: readonly Condition[]): DeleteQuery {
+  static create(executor: Executor | undefined, table: string, conditions: readonly Condition[]): DeleteQuery {
     requireWhere('delete', conditions)
-    return new DeleteQuery({ table, conditions, returning: [] })
+    return new DeleteQuery({ executor, table, conditions, returning: [] })
   }
 
   returning(...columns: string[]): DeleteQuery {

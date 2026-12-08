@@ -131,6 +131,8 @@ Après avoir recréé la base (« repartir de zéro »), la rebrancher sur le r�
 
 ### 4. Lancer l'API
 
+La base doit tourner (section 3) : au démarrage, l'API vérifie qu'elle répond et refuse de démarrer sinon (`connect ECONNREFUSED 127.0.0.1:5432`).
+
 ```bash
 npm run dev
 ```

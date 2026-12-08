@@ -4,7 +4,7 @@ import { checkLanguage, type ComparisonOperator, type SearchLanguage } from '../
 import { QueryBuilderError } from '../src/database/identifier'
 import { Query } from '../src/database/query'
 
-const journeys = () => new Query('journeys')
+const journeys = () => Query.table('journeys')
 
 describe('join and leftJoin', () => {
   it('builds inner and left joins between two columns, without any value', () => {
@@ -56,7 +56,7 @@ describe('aggregateExpression', () => {
 
 describe('aggregate, groupBy and having', () => {
   it('adds aggregates to the selection, groups and filters on them', () => {
-    const query = new Query('steps')
+    const query = Query.table('steps')
       .select('journey_id')
       .aggregate('count', '*', 'stepsCount')
       .groupBy('journey_id')
@@ -70,7 +70,7 @@ describe('aggregate, groupBy and having', () => {
   })
 
   it('combines several having conditions with AND', () => {
-    const query = new Query('steps').groupBy('journey_id').having('count', '*', '>', 1).having('max', 'position', '<', 10)
+    const query = Query.table('steps').groupBy('journey_id').having('count', '*', '>', 1).having('max', 'position', '<', 10)
     expect(query.toSQL().text).toBe(
       'SELECT * FROM "steps" GROUP BY "journey_id" HAVING COUNT(*)::integer > $1 AND MAX("position") < $2',
     )

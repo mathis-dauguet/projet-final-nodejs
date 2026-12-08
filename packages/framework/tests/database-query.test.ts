@@ -3,7 +3,7 @@ import { checkOperator, type ComparisonOperator } from '../src/database/conditio
 import { QueryBuilderError } from '../src/database/identifier'
 import { type Direction, Query } from '../src/database/query'
 
-const journeys = () => new Query('journeys')
+const journeys = () => Query.table('journeys')
 
 describe('select', () => {
   it('selects every column by default', () => {
@@ -18,7 +18,7 @@ describe('select', () => {
   })
 
   it('rejects an invalid table name', () => {
-    expect(() => new Query('journeys; DROP TABLE users')).toThrow(QueryBuilderError)
+    expect(() => Query.table('journeys; DROP TABLE users')).toThrow(QueryBuilderError)
   })
 })
 
