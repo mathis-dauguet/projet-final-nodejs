@@ -15,6 +15,10 @@ Règles que l'équipe s'est fixées. Les règles imposées par le sujet ne sont 
 - Avant d'ouvrir ou de mettre à jour une PR, lancer `npm run check` en local (vérification des types, tests avec 100 % de couverture, build).
 - Le code est partagé en continu, par petites PR, plutôt qu'assemblé à la fin.
 
+## Documenter ce qui change pour l'équipe
+
+Un changement qui modifie la façon de travailler des autres (une commande, un prérequis comme « la base doit tourner », une variable d'environnement, un fichier d'un autre membre modifié) est **écrit dans la documentation** (README ou `_docs/`) **dans la même PR**, et rappelé dans la description de la PR. Personne ne doit dépendre d'un message oral pour le savoir.
+
 ## Compréhension du code
 
 **Chaque membre doit pouvoir expliquer tout le code**, y compris celui des autres et celui produit avec une IA : le formateur peut interroger n'importe qui sur n'importe quelle partie. La relecture des PR sert donc aussi à comprendre le travail des autres, pas seulement à le valider.

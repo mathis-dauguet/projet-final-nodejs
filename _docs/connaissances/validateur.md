@@ -48,14 +48,16 @@ const input = register.parse(body)
 - **`ValidationError` hérite de `HttpError`** (statut 422, erreurs dans `details`) : le kernel et `errorHandler` savent déjà la transformer en réponse au format unique. Le validateur n'a rien eu à ajouter au reste du framework.
 - **Immuabilité** : `v.string().min(3)` ne modifie pas `v.string()`, il crée un nouveau schéma avec une règle de plus. Un schéma de base se réutilise sans risque.
 - **Ordre des étapes** : les règles d'une chaîne s'appliquent dans l'ordre d'écriture. `v.string().trim().min(3)` retire les espaces puis mesure ; `v.string().min(3).trim()` mesure puis retire.
-- **`.optional()` et `.default()`** enveloppent un autre schéma : le premier laisse passer `undefined`, le second le remplace par une copie de la valeur par défaut.
+- **`.optional()`, `.nullable()` et `.default()`** enveloppent un autre schéma : le premier laisse passer `undefined`, le deuxième `null`, le troisième remplace `undefined` par une copie de la valeur par défaut.
+- **`v.date()`** accepte un objet `Date` valide : c'est ce que PostgreSQL renvoie pour les colonnes de date. Avec `.coerce()`, il accepte aussi une date écrite en chaîne (`"2026-12-07"`), comme celle d'une étape envoyée par le client.
 - **`.coerce()`** (nombres) accepte `"2"` pour `2`. Les paramètres d'URL et les formulaires n'envoient que des chaînes ; le JSON, lui, doit envoyer un vrai nombre.
 
 ### Le calcul du type d'un objet
 
 `Infer<typeof schema>` retrouve le type `Output` d'un schéma. Pour un objet, `ObjectOutput` le calcule clé par clé :
 
-- une clé avec `.optional()` devient facultative (`bio?: string | undefined`) ;
+- une clé dont la valeur peut manquer (`.optional()`) devient facultative (`bio?: string | undefined`) ;
+- une clé `.nullable()` reste obligatoire, mais son type accepte `null` (`cover_path: string | null`) ;
 - une clé avec `.default()` reste obligatoire : elle a toujours une valeur à la sortie ;
 - les autres clés sont obligatoires.
 
@@ -97,8 +99,8 @@ Pour rassembler toutes les erreurs : un objet appelle `check()` sur chaque champ
 **À quoi sert `.coerce()`, et pourquoi n'est-il pas automatique ?**
 Les paramètres d'URL (`?page=2`) et les formulaires ne transportent que des chaînes : `.coerce()` convertit `"2"` en `2`. Il n'est pas automatique parce qu'en JSON, recevoir `"2"` là où un nombre est attendu est une erreur du client qu'il faut signaler.
 
-**Quelle différence entre `.optional()` et `.default()` ?**
-Avec `.optional()`, la valeur peut manquer, et la clé reste absente de l'objet renvoyé : elle est facultative dans le type. Avec `.default()`, une valeur absente est remplacée : la clé a toujours une valeur, et elle est obligatoire dans le type.
+**Quelle différence entre `.optional()`, `.nullable()` et `.default()` ?**
+Avec `.optional()`, la valeur peut manquer, et la clé reste absente de l'objet renvoyé : elle est facultative dans le type. Avec `.nullable()`, la clé doit être présente mais peut valoir `null`, comme une colonne SQL sans valeur. Avec `.default()`, une valeur absente est remplacée : la clé a toujours une valeur, et elle est obligatoire dans le type.
 
 **Y a-t-il une conversion forcée dans le validateur ?**
 Une seule, dans `ObjectSchema.check()` : TypeScript ne peut pas suivre une boucle sur les clés. Elle est sûre (chaque clé est validée par son schéma), commentée, et invisible pour le développeur qui utilise `parse()`.

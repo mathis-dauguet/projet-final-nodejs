@@ -52,7 +52,7 @@ Les valeurs ne sont jamais concaténées dans la chaîne SQL : elles partent sé
 ## Dans notre projet
 
 - [`schema.sql`](../../apps/api/database/schema.sql) : `SERIAL`, `TIMESTAMPTZ`, `CHECK`, index séparés, recherche plein texte.
-- Le Query Builder (partie B) doit numéroter les paramètres `$1, $2…` en assemblant la requête, et ne jamais concaténer de valeur ([§ 2.7](../sujet.md#27-le-query-builder)). `RETURNING` permet à `insert` et `update` de renvoyer la ligne en une seule requête.
+- Le Query Builder (`packages/framework/src/database/`) numérote les paramètres `$1, $2…` en assemblant la requête et ne concatène jamais de valeur ([§ 2.7](../sujet.md#27-le-query-builder)). `returning()` utilise `RETURNING` pour que `insert`, `update` et `delete` renvoient les lignes écrites en une seule requête. Voir la fiche [Query Builder](query-builder.md).
 - Le sujet interdit tout autre serveur de base que PostgreSQL ([§ 5.4](../sujet.md#54-ce-qui-est-interdit)).
 
 ## Questions possibles en soutenance

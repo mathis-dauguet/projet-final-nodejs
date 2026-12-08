@@ -122,10 +122,11 @@ const store: Handler = ({ body }) => {
 | `v.string()` | `.min(n)`, `.max(n)` (longueur), `.regex(motif, message?)`, `.email()`, `.trim()` |
 | `v.number()` | `.int()`, `.min(n)`, `.max(n)` (bornes incluses), `.positive()`, `.negative()`, `.nonNegative()`, `.coerce()` ; refuse `NaN` et `Infinity` |
 | `v.boolean()` | |
+| `v.date()` | un objet `Date` valide (ce que PostgreSQL renvoie pour `TIMESTAMPTZ` et `DATE`) ; `.coerce()` accepte aussi une date ISO en chaîne (`"2026-12-07"`) |
 | `v.enum([...])` | une valeur parmi une liste ; le type est l'union des valeurs |
 | `v.array(schéma)` | `.min(n)`, `.max(n)` (nombre d'éléments) ; chaque élément est validé par le schéma |
 | `v.object({...})` | un schéma par clé, imbrications comprises |
-| tous | `.optional()` (valeur absente acceptée), `.default(valeur)` (remplace une valeur absente) |
+| tous | `.optional()` (valeur absente acceptée), `.nullable()` (`null` accepté), `.default(valeur)` (remplace une valeur absente) |
 
 Points à connaître :
 
@@ -155,7 +156,115 @@ Points à connaître :
   })
   const { page, limit } = listQuery.parse(Object.fromEntries(query))
   ```
-- **Clé facultative absente** : elle reste absente de l'objet renvoyé, au lieu de valoir `undefined`. Une clé avec `.default()` a toujours une valeur.
+- **Clé facultative absente** : elle reste absente de l'objet renvoyé, au lieu de valoir `undefined`. Une clé avec `.default()` a toujours une valeur. Une clé `.nullable()` doit être présente, mais peut valoir `null` : c'est le cas des colonnes SQL sans valeur (`cover_path`, `deleted_at`).
 - **Ordre des étapes** : les règles d'une chaîne s'appliquent dans l'ordre d'écriture. `v.string().trim().min(3)` retire les espaces avant de mesurer la longueur.
 - **Schémas immuables** : chaque méthode renvoie un nouveau schéma. Un schéma de base peut être réutilisé sans risque.
 - **`check(valeur, chemin)`** fait la même vérification que `parse()` sans lever d'erreur : il renvoie `{ ok: true, value }` ou `{ ok: false, issues }`.
+
+## Base de données
+
+Le Query Builder construit des requêtes PostgreSQL morceau par morceau, puis les exécute avec le module `pg`. Il ne connaît ni la requête HTTP, ni le contrôleur, ni le format de la réponse. Ce n'est pas un ORM : il assemble des requêtes, il ne fait pas correspondre les tables à des objets.
+
+### Mise en place
+
+```ts
+// apps/api/src/database.ts
+export const db = PostgresDatabase.fromUrl(config.databaseUrl)
+
+// apps/api/src/kernel.ts
+export const kernel = new Kernel(config, { database: db, middlewares: [...] })
+```
+
+Le kernel appelle `db.connect()` au démarrage (un `SELECT 1`) et `db.close()` à l'arrêt. **Conséquence : l'API ne démarre plus sans base.** En développement, la base Docker doit tourner avant `npm run dev` (README, section 3), sinon le démarrage échoue avec `connect ECONNREFUSED 127.0.0.1:5432`. Les tests (`npm test`) et la CI, eux, n'ont pas besoin de base : ils utilisent un faux pool.
+
+### Lire
+
+```ts
+const journeyRow = v.object({
+  id: v.number().int(),
+  title: v.string(),
+  cover_path: v.string().nullable(),
+  created_at: v.date(),
+  stepsCount: v.number().int(),
+})
+
+const base = db
+  .table('journeys')
+  .select('journeys.id', 'journeys.title', 'journeys.cover_path', 'journeys.created_at')
+  .aggregate('countDistinct', 'steps.id', 'stepsCount')
+  .leftJoin('steps', 'steps.journey_id', '=', 'journeys.id')
+  .where('journeys.visibility', '=', 'public')
+  .whereNull('journeys.deleted_at')
+  .whereSearch(['journeys.title', 'journeys.summary'], search)
+  .groupBy('journeys.id')
+
+const total = await base.count()                                              // sans tri ni pagination
+const rows = await base.orderBy('stepsCount', 'desc').limit(20).offset(40).get(journeyRow)
+const one = await db.table('users').where('email', '=', email).first(userRow) // une ligne ou undefined
+```
+
+| Méthode | SQL |
+| --- | --- |
+| `select('col', 'table.col', 'table.*', { alias: 'col' })` | colonnes (toutes par défaut), qui s'ajoutent d'un appel à l'autre |
+| `where(col, op, valeur)` | `=`, `<>`, `<`, `<=`, `>`, `>=`, `like`, `ilike` ; toujours combinées par `AND` |
+| `whereIn(col, [...])`, `whereNull(col)`, `whereNotNull(col)` | `IN (...)` (liste vide : aucune ligne), `IS NULL`, `IS NOT NULL` |
+| `whereSearch([cols], terme, langue?)` | recherche plein texte, même expression que l'index `journeys_search_idx` (`french` par défaut, ou `english`, `simple`) |
+| `join(table, a, op, b)`, `leftJoin(...)` | `INNER JOIN`, `LEFT JOIN` entre deux colonnes |
+| `aggregate(fn, col, alias)` | `count` (avec `*`), `countDistinct`, `sum`, `avg`, `min`, `max` |
+| `groupBy(...cols)`, `having(fn, col, op, valeur)` | `GROUP BY`, `HAVING` |
+| `orderBy(col, 'asc' \| 'desc')`, `limit(n)`, `offset(n)` | tri (un alias d'agrégation est accepté) et pagination |
+| `get(schéma?)`, `first(schéma?)`, `count()` | exécution : toutes les lignes, la première (`LIMIT 1`), le total |
+| `toSQL()` | `{ text, values }` sans rien exécuter, pour les tests et le débogage |
+
+**Résultats vérifiés** : sans schéma, `get()` renvoie `unknown[]`. Avec un schéma du validateur, chaque ligne est vérifiée, typée et nettoyée des colonnes non déclarées (un `password_hash` ne sort jamais par accident). Une ligne qui ne correspond pas au schéma lève une `ResultError` : c'est un bug du serveur, donc une 500, pas une 422.
+
+**Types renvoyés par PostgreSQL** : les colonnes `TIMESTAMPTZ` et `DATE` arrivent en objets `Date` (`v.date()`), une colonne sans valeur en `null` (`.nullable()`). `COUNT` et `SUM` sont convertis par le Query Builder (`::integer`, `::double precision`) : sans cela, `pg` les transmettrait en chaînes.
+
+**Plusieurs jointures** : chaque jointure multiplie les lignes (3 étapes × 4 commentaires = 12 lignes). Pour compter, utiliser `countDistinct`.
+
+### Écrire
+
+```ts
+const created = await db.table('users').insert(input).returning('id', 'created_at').first(createdRow)
+await db.table('steps').insert([{ ... }, { ... }]).run()                        // plusieurs lignes, un seul INSERT
+await db.table('journeys').where('id', '=', id).update({ title, updated_at: new Date() }).run()
+await db.table('comments').where('id', '=', id).update({ deleted_at: new Date() }).run()   // suppression logique
+const removed = await db.table('steps').where('id', '=', id).delete().run()     // nombre de lignes supprimées
+```
+
+- `undefined` est ignoré (la colonne n'est pas touchée), `null` vide la colonne : la sortie du validateur se passe telle quelle.
+- `returning(...)` renvoie les lignes écrites dans la même requête (identifiant créé, valeurs par défaut) ; `run()` renvoie le nombre de lignes touchées.
+- **Refusé** (`QueryBuilderError`) : `update()` ou `delete()` sans `where()` (toute la table serait touchée) ; `insert()` après un `where()` ; `select`, `join`, `orderBy`, `limit`... avant une écriture, qui les ignorerait sans prévenir ; des lignes d'un même `insert` qui n'ont pas les mêmes colonnes.
+- `updated_at` n'est pas mis à jour automatiquement : le passer explicitement.
+
+### Transactions
+
+```ts
+await db.transaction(async (trx) => {
+  const journey = await trx.table('journeys').insert({ ... }).returning('id').first(idRow)
+  if (journey === undefined) throw new Error('INSERT returned no row')   // first() peut renvoyer undefined
+  await trx.table('steps').insert(steps.map((step) => ({ ...step, journey_id: journey.id }))).run()
+})
+```
+
+`COMMIT` si la fonction réussit, `ROLLBACK` et erreur relancée sinon ; la connexion est toujours rendue au pool (détruite si même le `ROLLBACK` échoue). **Dans une transaction, utiliser `trx.table()`** : `db.table()` passerait par une autre connexion, hors de la transaction. Un `ROLLBACK` ne remet pas les compteurs d'identifiants (`SERIAL`) à zéro.
+
+### Sécurité
+
+- **Valeurs** : toujours en paramètres liés (`$1`, `$2`...), y compris `limit`, `offset` et le terme de recherche. Aucune valeur n'entre dans le texte SQL.
+- **Noms** (tables, colonnes, alias) : un nom ne peut pas être un paramètre lié. Il doit respecter un format strict (lettres, chiffres, `_`, au plus un point `table.colonne`), sinon `QueryBuilderError`, puis il est mis entre guillemets. Les opérateurs, les sens de tri, les fonctions d'agrégation et les langues passent par des listes fermées.
+- **Choix du client** (tri, colonne de filtre) : le format strict empêche l'injection, mais pas le tri sur une colonne sensible. Filtrer d'abord avec une liste blanche du validateur :
+
+  ```ts
+  const listQuery = v.object({
+    sort: v.enum(['created_at', 'stepsCount', 'commentsCount']).default('created_at'),
+    direction: v.enum(['asc', 'desc']).default('desc'),
+    page: v.number().int().min(1).coerce().default(1),
+    limit: v.number().int().min(1).max(50).coerce().default(20),
+  })
+  ```
+- **Pas de SQL brut** : aucune méthode n'accepte un morceau de SQL écrit par l'appelant. Ce qui en demanderait (recherche plein texte, compteurs) a sa méthode dédiée.
+
+### Limites actuelles
+
+Pas de `OR` entre conditions, pas de sous-requête, pas d'alias de table dans les jointures (une même table ne peut pas être jointe deux fois). Aucune fonctionnalité du sujet n'en a besoin ; les ajouter passe par une nouvelle méthode du Query Builder, jamais par du SQL brut.
