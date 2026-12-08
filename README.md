@@ -189,6 +189,8 @@ Le kernel, la configuration, les routes, les contrôleurs, les formats de répon
 
 Schéma : [apps/api/database/schema.sql](apps/api/database/schema.sql) (users, journeys, steps, comments, tags). Suppression logique via `deleted_at`.
 
+L'API accède à la base avec le Query Builder du framework (`db`, dans [apps/api/src/database.ts](apps/api/src/database.ts)) : lecture, écriture, transactions et résultats vérifiés sont décrits dans [`_docs/framework.md`, section « Base de données »](_docs/framework.md#base-de-données). L'API vérifie que la base répond au démarrage : elle doit tourner avant `npm run dev`.
+
 ## Déploiement
 
 L'application est hébergée sur **Coolify**, à partir de [`docker-compose.yml`](docker-compose.yml) :
