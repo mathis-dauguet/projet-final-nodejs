@@ -185,6 +185,23 @@ apps/api
 
 Le kernel, la configuration, les routes, les contrôleurs, les formats de réponse et les middlewares sont documentés, avec des exemples, dans [`_docs/framework.md`](_docs/framework.md).
 
+## Routes de l'API
+
+Toutes les routes répondent aussi avec le préfixe de version (`/v1/me` équivaut à `/me`). Le nom sert à générer l'URL : `Route.url('me.show')` → `/v1/me`.
+
+| Méthode | Chemin | Nom | Accès | État |
+| --- | --- | --- | --- | --- |
+| `GET` | `/health` | `health` | public | ✅ |
+| `GET` | `/metrics` | `metrics` | public | ✅ |
+| `POST` | `/auth/register` | `auth.register` | public | 🚧 501 |
+| `POST` | `/auth/login` | `auth.login` | public | 🚧 501 |
+| `GET` | `/me` | `me.show` | jeton (401 sinon) | 🚧 501 |
+| `PATCH` | `/me` | `me.update` | jeton (401 sinon) | 🚧 501 |
+| `PUT` | `/me/avatar` | `me.avatar` | jeton (401 sinon), corps multipart | 🚧 501 |
+| `GET` | `/uploads/{path*}` | `uploads.show` | public | ✅ |
+
+🚧 501 : la route existe, avec son nom et ses middlewares, mais son contrôleur répond `501 NOT_IMPLEMENTED` en attendant d'être écrit. Pas de route de déconnexion : le client abandonne son jeton, l'expiration fait le reste (§ 3.1).
+
 ## Base de données
 
 Schéma : [apps/api/database/schema.sql](apps/api/database/schema.sql) (users, journeys, steps, comments, tags). Suppression logique via `deleted_at`.
