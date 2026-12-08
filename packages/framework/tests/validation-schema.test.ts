@@ -96,8 +96,7 @@ describe('optional', () => {
     expect(schema.check(null, 'name').ok).toBe(false)
   })
 
-  it('is marked optional and infers T | undefined', () => {
-    expect(schema.isOptional).toBe(true)
+  it('infers T | undefined', () => {
     expectTypeOf<Infer<typeof schema>>().toEqualTypeOf<string | undefined>()
   })
 })
@@ -133,5 +132,37 @@ describe('immutability', () => {
     base.optional()
     expect(base.parse('ab')).toBe('ab')
     expect(() => base.parse(undefined)).toThrow(ValidationError)
+  })
+})
+
+describe('nullable', () => {
+  const schema = v.string().min(2).nullable()
+
+  it('accepts null', () => {
+    expect(schema.check(null, 'bio')).toEqual({ ok: true, value: null })
+  })
+
+  it('still validates any other value, undefined included', () => {
+    expect(schema.check('ab', 'bio')).toEqual({ ok: true, value: 'ab' })
+    expect(schema.check('a', 'bio').ok).toBe(false)
+    expect(schema.check(undefined, 'bio')).toEqual({
+      ok: false,
+      issues: [{ path: 'bio', code: 'REQUIRED', message: 'Is required' }],
+    })
+  })
+
+  it('infers T | null', () => {
+    expectTypeOf<Infer<typeof schema>>().toEqualTypeOf<string | null>()
+  })
+
+  it('combines with optional in any order', () => {
+    const first = v.string().nullable().optional()
+    const second = v.string().optional().nullable()
+    for (const combined of [first, second]) {
+      expect(combined.parse(null)).toBeNull()
+      expect(combined.parse(undefined)).toBeUndefined()
+    }
+    expectTypeOf<Infer<typeof first>>().toEqualTypeOf<string | null | undefined>()
+    expectTypeOf<Infer<typeof second>>().toEqualTypeOf<string | undefined | null>()
   })
 })

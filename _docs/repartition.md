@@ -39,14 +39,14 @@ Bonus : SSE.
 
 ### Framework
 
-- [ ] Validateur pour les chaînes : longueur minimale et maximale, expression régulière.
-- [ ] Validateur pour les nombres : entiers et décimaux, bornes, signe.
-- [ ] Validateur pour les booléens et les listes de valeurs autorisées.
-- [ ] Validateur pour les tableaux et les objets imbriqués : champs optionnels, valeurs par défaut.
-- [ ] Inférence du type de sortie, nettoyage des clés non déclarées, réponse 422 détaillée par champ.
-- [ ] Query Builder, lecture : select, where, jointures internes et externes, orderBy, limit/offset, agrégations et group by.
-- [ ] Query Builder, écriture : insert, update, delete, transactions, résultats typés, gestion du pool de connexions.
-- [ ] Sécurité du Query Builder : valeurs toujours liées, liste blanche pour les colonnes et le tri.
+- [x] Validateur pour les chaînes : longueur minimale et maximale, expression régulière.
+- [x] Validateur pour les nombres : entiers et décimaux, bornes, signe.
+- [x] Validateur pour les booléens et les listes de valeurs autorisées.
+- [x] Validateur pour les tableaux et les objets imbriqués : champs optionnels, valeurs par défaut.
+- [x] Inférence du type de sortie, nettoyage des clés non déclarées, réponse 422 détaillée par champ.
+- [x] Query Builder, lecture : select, where, jointures internes et externes, orderBy, limit/offset, agrégations et group by.
+- [x] Query Builder, écriture : insert, update, delete, transactions, résultats typés, gestion du pool de connexions.
+- [x] Sécurité du Query Builder : valeurs toujours liées, liste blanche pour les colonnes et le tri.
 - [x] JWT signé et vérifié, expiration comprise.
 - [x] Hachage bcrypt avec un coût configurable.
 - [x] Middleware d'authentification et de rôle (401 contre 403).

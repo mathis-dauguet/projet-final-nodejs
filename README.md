@@ -131,6 +131,8 @@ Après avoir recréé la base (« repartir de zéro »), la rebrancher sur le r�
 
 ### 4. Lancer l'API
 
+La base doit tourner (section 3) : au démarrage, l'API vérifie qu'elle répond et refuse de démarrer sinon (`connect ECONNREFUSED 127.0.0.1:5432`).
+
 ```bash
 npm run dev
 ```
@@ -186,6 +188,8 @@ Le kernel, la configuration, les routes, les contrôleurs, les formats de répon
 ## Base de données
 
 Schéma : [apps/api/database/schema.sql](apps/api/database/schema.sql) (users, journeys, steps, comments, tags). Suppression logique via `deleted_at`.
+
+L'API accède à la base avec le Query Builder du framework (`db`, dans [apps/api/src/database.ts](apps/api/src/database.ts)) : lecture, écriture, transactions et résultats vérifiés sont décrits dans [`_docs/framework.md`, section « Base de données »](_docs/framework.md#base-de-données). L'API vérifie que la base répond au démarrage : elle doit tourner avant `npm run dev`.
 
 ## Déploiement
 
