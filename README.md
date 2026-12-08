@@ -172,7 +172,7 @@ packages/framework/src
   middlewares/  limitation de débit, logs, compression, CORS...
   validation/   validateur maison
   database/     Query Builder
-  security/     JWT, hachage
+  security/     JWT, hachage bcrypt, authentification et rôles
   files/        upload et service de fichiers
 apps/api
   database/schema.sql

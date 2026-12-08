@@ -47,9 +47,9 @@ Bonus : SSE.
 - [ ] Query Builder, lecture : select, where, jointures internes et externes, orderBy, limit/offset, agrégations et group by.
 - [ ] Query Builder, écriture : insert, update, delete, transactions, résultats typés, gestion du pool de connexions.
 - [ ] Sécurité du Query Builder : valeurs toujours liées, liste blanche pour les colonnes et le tri.
-- [ ] JWT signé et vérifié, expiration comprise.
-- [ ] Hachage bcrypt avec un coût configurable.
-- [ ] Middleware d'authentification et de rôle (401 contre 403).
+- [x] JWT signé et vérifié, expiration comprise.
+- [x] Hachage bcrypt avec un coût configurable.
+- [x] Middleware d'authentification et de rôle (401 contre 403).
 - [ ] Parseur multipart maison.
 - [ ] Upload : nom de fichier généré, taille et types contrôlés.
 - [ ] Service de fichiers en streaming, avec refus de tout chemin forgé.

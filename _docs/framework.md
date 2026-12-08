@@ -94,6 +94,58 @@ Les booléens de la configuration (`CORS_ENABLED`, `LOG_ENABLED`, `TRUST_PROXY`)
 
 Derrière un reverse proxy, `TRUST_PROXY=true` fait lire l'IP du client dans la dernière entrée de `X-Forwarded-For` (celle ajoutée par notre proxy) : sans cela, toutes les requêtes auraient l'IP du proxy, et la limitation de débit les compterait ensemble.
 
+## Authentification
+
+Un jeton signé (JWT) contient l'identifiant de l'utilisateur et son rôle. Le client le reçoit à la connexion et le renvoie à chaque requête dans l'en-tête `Authorization: Bearer <jeton>`. Le jeton n'est lu nulle part ailleurs : ni cookie, ni paramètre d'URL (une URL finit dans les journaux).
+
+```ts
+import { authenticate, currentUser, findCurrentUser, requireRole } from 'framework'
+
+// Route réservée aux personnes connectées
+Route.get('/me', (ctx) => json(currentUser(ctx)))   // { id: 42, role: 'user' }
+  .middleware(authenticate(config.jwt))
+  .name('me.show')
+
+// Groupe réservé à un rôle : requireRole se place après authenticate
+Route.group({ prefix: '/admin', middlewares: [authenticate(config.jwt), requireRole('admin')], name: 'admin.' }, () => {
+  // ...
+})
+
+// Authentification facultative : anonyme sans jeton, 401 si le jeton est invalide
+Route.get('/journeys', (ctx) => {
+  const user = findCurrentUser(ctx)   // AuthUser | undefined
+  // ...
+}).middleware(authenticate(config.jwt, { optional: true }))
+```
+
+| Fonction | Rôle |
+| --- | --- |
+| `authenticate(config.jwt, { optional? })` | Vérifie le jeton et range l'utilisateur dans `ctx.state.user`. 401 sans jeton (sauf `optional`), ou avec un jeton expiré ou invalide. |
+| `requireRole('admin', ...)` | 403 si le rôle de l'utilisateur n'est pas dans la liste ; 401 s'il n'y a pas d'utilisateur. Le framework ne connaît aucun rôle : l'application les nomme. |
+| `currentUser(ctx)` | L'utilisateur authentifié, typé `{ id: number, role: string }`, ou une 401. À utiliser dans les contrôleurs, au lieu de lire `ctx.state`. |
+| `findCurrentUser(ctx)` | Pareil, mais `undefined` pour une requête anonyme. |
+| `signToken({ id, role }, config.jwt)` | Crée le jeton, valable `JWT_EXPIRES_IN` secondes. Utilisé à la connexion. |
+| `verifyToken(jeton, config.jwt)` | Ce qu'utilise `authenticate` : signature, algorithme, expiration, puis contenu. |
+| `hashPassword(motDePasse, config.bcryptCost)` | Hachage bcrypt, avec un sel aléatoire inclus dans le résultat. Refuse un coût hors de 4 à 31, au lieu de le corriger en silence. |
+| `verifyPassword(motDePasse, hash)` | `true` si le mot de passe correspond. Le coût et le sel sont lus dans le hachage. |
+
+Réponses d'erreur, au format unique :
+
+| Cas | Statut | Code | En-tête |
+| --- | --- | --- | --- |
+| Pas d'en-tête `Authorization` | 401 | `UNAUTHENTICATED` | `WWW-Authenticate: Bearer` |
+| Jeton expiré | 401 | `TOKEN_EXPIRED` | `WWW-Authenticate: Bearer error="invalid_token"` |
+| Autre schéma que `Bearer`, jeton mal formé, mauvaise signature, autre algorithme, contenu inattendu | 401 | `TOKEN_INVALID` | `WWW-Authenticate: Bearer error="invalid_token"` |
+| Jeton valide, rôle insuffisant | 403 | `FORBIDDEN` | |
+
+À savoir :
+
+- **L'algorithme est imposé (HS256)**, à la signature comme à la vérification. Un jeton qui annonce `alg: none` (sans signature) ou un autre algorithme est refusé, même signé avec le bon secret.
+- **Le contenu est revérifié** avec le validateur après la signature : `sub` doit être un entier positif écrit en chaîne, `role` une chaîne non vide.
+- **Le rôle vient du jeton** : un changement de rôle en base ne s'applique qu'au prochain jeton, donc au plus tard après `JWT_EXPIRES_IN` secondes. La déconnexion consiste à oublier le jeton côté client ; aucune liste de révocation n'est exigée (§ 3.1).
+- **bcrypt ne lit que les 72 premiers octets** d'un mot de passe : deux mots de passe qui ne diffèrent qu'après sont acceptés l'un pour l'autre. La validation de l'inscription doit donc borner la longueur.
+- **Les tests utilisent un coût de 4** pour rester rapides ; l'application lit `BCRYPT_COST` (12 par défaut).
+
 ## Validation
 
 Le corps d'une requête (`ctx.body`) et ses paramètres (`ctx.query`) arrivent de l'extérieur : leur type est `unknown`. Le validateur vérifie qu'ils correspondent à un schéma et renvoie une valeur **typée et nettoyée** : le type de sortie du schéma est le type d'entrée du contrôleur, sans aucune conversion.
