@@ -50,10 +50,10 @@ Bonus : SSE.
 - [x] JWT signé et vérifié, expiration comprise.
 - [x] Hachage bcrypt avec un coût configurable.
 - [x] Middleware d'authentification et de rôle (401 contre 403).
-- [ ] Parseur multipart maison.
-- [ ] Upload : nom de fichier généré, taille et types contrôlés.
-- [ ] Service de fichiers en streaming, avec refus de tout chemin forgé.
-- [ ] Tests à 100 % sur tout ce qui précède.
+- [x] Parseur multipart maison.
+- [x] Upload : nom de fichier généré, taille et types contrôlés.
+- [x] Service de fichiers en streaming, avec refus de tout chemin forgé.
+- [x] Tests à 100 % sur tout ce qui précède.
 
 ### Métier
 
