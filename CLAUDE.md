@@ -21,6 +21,7 @@ Le détail est dans [`_docs/conventions.md`](_docs/conventions.md). L'essentiel 
 - **`npm run check`** (types, tests à 100 % de couverture, build) doit passer avant d'ouvrir ou de mettre à jour une PR.
 - **Aucune dépendance hors de la liste du § 5.2** de l'énoncé : la liste est limitative, toute autre dépendance rend le projet non conforme.
 - **Aucun secret dans le dépôt** : les secrets vont dans `.env`, jamais commité ; `.env.example` n'en contient aucun.
+- **Ce qui change pour l'équipe est écrit dans la documentation**, dans la même PR : nouvelle commande, nouveau prérequis, variable d'environnement, fichier d'un autre membre modifié. Ne jamais compter sur l'utilisateur pour « prévenir » les autres : mettre à jour le README ou `_docs/`, et le rappeler dans la description de la PR.
 - **Mode strict TypeScript**, données extérieures typées `unknown` et vérifiées, pas de `any`, pas de directive de suppression d'erreur sans en parler à l'équipe (une seule autorisée dans tout le projet, justifiée dans le README).
 
 ## Fiches de connaissances

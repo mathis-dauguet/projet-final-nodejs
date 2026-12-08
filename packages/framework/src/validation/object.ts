@@ -1,10 +1,10 @@
-import { failure, type Infer, type Issue, joinPath, OptionalSchema, type ParseResult, Schema, success, wrongType } from './schema'
+import { failure, type Infer, type Issue, joinPath, type ParseResult, Schema, success, wrongType } from './schema'
 
 /** La description d'un objet : un schéma par clé. */
 export type Shape = Record<string, Schema<unknown>>
 
-/** Les clés dont le schéma est `.optional()`. */
-type OptionalKeys<S extends Shape> = { [K in keyof S]: S[K] extends OptionalSchema<unknown> ? K : never }[keyof S]
+/** Les clés dont la valeur peut manquer (`.optional()`, quel que soit l'ordre avec `.nullable()`). */
+type OptionalKeys<S extends Shape> = { [K in keyof S]: undefined extends Infer<S[K]> ? K : never }[keyof S]
 
 /** Aplatit une intersection `{ a } & { b }` en `{ a, b }`, pour un type lisible dans l'éditeur. */
 type Simplify<T> = { [K in keyof T]: T[K] } & {}
