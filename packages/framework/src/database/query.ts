@@ -9,6 +9,7 @@ import {
 } from './condition'
 import { quoteColumn, quoteName, quoteSelectable, QueryBuilderError } from './identifier'
 import { checkCount, type CompiledQuery, Params, type SqlValue } from './sql'
+import { DeleteQuery, InsertQuery, type Row, UpdateQuery } from './write'
 
 /** Une colonne à sélectionner ("title", "journeys.*"), ou des alias : { authorId: 'author_id' }. */
 export type Selection = string | Readonly<Record<string, string>>
@@ -143,6 +144,24 @@ export class Query {
     return this.#with({ offset: checkCount('offset', count) })
   }
 
+  /** Insère une ou plusieurs lignes. À appeler sur la table seule : db.table('users').insert({...}). */
+  insert(rows: Row | readonly Row[]): InsertQuery {
+    this.#onlyTable('insert', false)
+    return InsertQuery.create(this.#state.table, Array.isArray(rows) ? rows : [rows])
+  }
+
+  /** Modifie les lignes qui vérifient les where(). Refusé sans where(). */
+  update(values: Row): UpdateQuery {
+    this.#onlyTable('update', true)
+    return UpdateQuery.create(this.#state.table, values, this.#state.conditions)
+  }
+
+  /** Supprime les lignes qui vérifient les where(). Refusé sans where(). */
+  delete(): DeleteQuery {
+    this.#onlyTable('delete', true)
+    return DeleteQuery.create(this.#state.table, this.#state.conditions)
+  }
+
   /** Le texte SQL et ses valeurs, sans rien exécuter : pour les tests et le débogage. */
   toSQL(): CompiledQuery {
     const state = this.#state
@@ -166,6 +185,24 @@ export class Query {
   #join(kind: string, table: string, left: string, operator: ComparisonOperator, right: string): Query {
     const join = `${kind} ${quoteName(table)} ON ${quoteColumn(left)} ${checkOperator(operator)} ${quoteColumn(right)}`
     return this.#with({ joins: [...this.#state.joins, join] })
+  }
+
+  /**
+   * insert(), update() et delete() ignoreraient sans prévenir un select(), un orderBy() ou un limit() :
+   * on refuse tout ce qui ne leur sert pas. update() et delete() gardent les where().
+   */
+  #onlyTable(method: string, allowWhere: boolean): void {
+    const state = this.#state
+    const used: string[] = []
+    if (state.columns.length > 0) used.push('select')
+    if (state.joins.length > 0) used.push('join')
+    if (!allowWhere && state.conditions.length > 0) used.push('where')
+    if (state.groups.length > 0) used.push('groupBy')
+    if (state.havings.length > 0) used.push('having')
+    if (state.orders.length > 0) used.push('orderBy')
+    if (state.limit !== undefined) used.push('limit')
+    if (state.offset !== undefined) used.push('offset')
+    if (used.length > 0) throw new QueryBuilderError(`${method}() cannot be combined with: ${used.join(', ')}`)
   }
 
   #where(condition: Condition): Query {
