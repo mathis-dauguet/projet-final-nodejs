@@ -146,6 +146,57 @@ Réponses d'erreur, au format unique :
 - **bcrypt ne lit que les 72 premiers octets** d'un mot de passe : deux mots de passe qui ne diffèrent qu'après sont acceptés l'un pour l'autre. La validation de l'inscription doit donc borner la longueur.
 - **Les tests utilisent un coût de 4** pour rester rapides ; l'application lit `BCRYPT_COST` (12 par défaut).
 
+## Fichiers
+
+Trois réglages, dans `.env` : `UPLOAD_DIR` (répertoire de stockage), `UPLOAD_MAX_SIZE` (taille maximale d'un fichier, en octets) et `UPLOAD_ALLOWED_TYPES` (types autorisés).
+
+```ts
+import { multipart, saveUpload, serveUpload, uploadedFile, v } from 'framework'
+
+// Téléverser : multipart lit le formulaire, le contrôleur valide puis enregistre
+const profileForm = v.object({ displayName: v.string().trim().min(1).max(100) })
+
+Route.post('/me/avatar', async (ctx) => {
+  const { displayName } = profileForm.parse(ctx.body)   // les champs texte, comme du JSON
+  const avatar = uploadedFile(ctx, 'avatar')            // UploadedFile | undefined
+  if (avatar === undefined) throw new HttpError(422, 'AVATAR_REQUIRED', 'An avatar is required')
+  const name = await saveUpload(avatar, config.upload)  // "3f2a…c9.png", à enregistrer en base
+  // ...
+}).middleware(authenticate(config.jwt), multipart(config.upload))
+
+// Servir : une route à fin de chemin
+Route.get('/uploads/{path*}', serveUpload(config.upload)).name('uploads.show')
+Route.url('uploads.show', { path: name })               // URL à renvoyer au client
+```
+
+| Fonction | Rôle |
+| --- | --- |
+| `multipart(config.upload, { maxFiles?, maxFields?, maxFieldSize? })` | Middleware. Lit un corps `multipart/form-data` : les champs texte vont dans `ctx.body`, les fichiers sont vérifiés (taille, type) et gardés en mémoire. Les autres types de corps passent sans changement. **N'écrit rien sur le disque.** Par défaut : 1 fichier, 20 champs, 16 Kio par champ. |
+| `uploadedFile(ctx, 'champ')` | Le fichier reçu dans ce champ : `{ field, originalName, type, extension, size, data }`, ou `undefined`. `uploadedFiles(ctx)` les renvoie tous. |
+| `saveUpload(fichier, config.upload)` | Écrit le fichier sous un **nom généré** (UUID + extension du type reconnu) et renvoie ce nom. Crée le répertoire au besoin, n'écrase jamais un fichier. |
+| `deleteUpload(nom, config.upload)` | Supprime un fichier enregistré (l'ancien avatar, par exemple). Sans erreur s'il n'existe plus ; refuse un nom qui sortirait du répertoire. |
+| `serveUpload(config.upload)` | Contrôleur. Envoie le fichier **en flux**, avec `Content-Type` et `Content-Length`. |
+
+Réponses d'erreur, au format unique :
+
+| Cas | Statut | Code |
+| --- | --- | --- |
+| Corps mal formé (frontière absente, partie tronquée, en-têtes cassés, champ en double) | 400 | `INVALID_MULTIPART` |
+| Plus de fichiers ou de champs qu'autorisé | 400 | `TOO_MANY_FILES`, `TOO_MANY_FIELDS` |
+| Fichier plus gros que `UPLOAD_MAX_SIZE` | 413 | `FILE_TOO_LARGE` |
+| Champ texte trop long, ou corps entier trop gros | 413 | `FIELD_TOO_LARGE`, `PAYLOAD_TOO_LARGE` |
+| Type non autorisé ou non reconnu | 415 | `UNSUPPORTED_MEDIA_TYPE` |
+| Fichier servi absent, ou chemin forgé | 404 | `NOT_FOUND` |
+
+À savoir :
+
+- **Le type est reconnu par le contenu**, par les premiers octets du fichier (sa « signature ») : JPEG, PNG, GIF et WebP. Le type et le nom annoncés par le client sont ignorés : un script renommé en `photo.png` est refusé. Un type que le framework ne sait pas reconnaître est refusé, même s'il figure dans `UPLOAD_ALLOWED_TYPES`.
+- **Le nom du client n'est jamais un chemin** : il reste disponible dans `originalName`, à titre d'information, mais le fichier est enregistré sous un UUID.
+- **Rien n'est écrit avant `saveUpload`** : une requête refusée ensuite (422, 403...) ne laisse aucun fichier orphelin. À l'inverse, si l'enregistrement en base échoue après `saveUpload`, c'est au contrôleur d'appeler `deleteUpload`.
+- **Le corps est lu en entier en mémoire**, puis découpé ; sa taille est bornée (fichiers + champs + une marge), et une taille annoncée trop grande est refusée avant toute lecture. Le commentaire de `bodyParser` (« le téléversement le lit lui-même, en flux ») date d'avant ce choix : `bodyParser` laisse bien passer le multipart, mais `multipart` ne le lit pas morceau par morceau.
+- **Le service de fichiers ne sort jamais du répertoire** : il refuse, avec une 404, un chemin absolu, un octet nul, une barre oblique inverse, et tout segment vide, `.`, `..` ou caché (`.env`). Puis il vérifie sur le disque, liens symboliques résolus, que le fichier est bien dans le répertoire. Il répond 404 et non 403, pour ne rien révéler.
+- **Qui peut voir un fichier** : c'est la route qui décide (`authenticate` ou non). Sans middleware, les fichiers sont publics, mais leur nom est impossible à deviner. Voir le point 12 des [questions ouvertes](questions-ouvertes.md) pour les couvertures des carnets privés.
+
 ## Validation
 
 Le corps d'une requête (`ctx.body`) et ses paramètres (`ctx.query`) arrivent de l'extérieur : leur type est `unknown`. Le validateur vérifie qu'ils correspondent à un schéma et renvoie une valeur **typée et nettoyée** : le type de sortie du schéma est le type d'entrée du contrôleur, sans aucune conversion.
