@@ -10,28 +10,28 @@ Chaque membre coche ses tâches au fur et à mesure.
 
 - [ ] Écrire au formateur pour faire valider par écrit `@vitest/coverage-v8`.
 - [ ] Protéger `main` sur GitHub : PR obligatoire, une relecture, CI verte.
-- [ ] `core/types.ts` : `Context`, `Handler`, `Middleware`, `Next`, la forme de `Response` et le type `Config`.
-- [ ] `core/errors.ts` : `HttpError` et le format d'erreur unique `{ error: { code, message, details } }`.
-- [ ] `core/response.ts` : l'interface des sérialiseurs (JSON par défaut, ouverture aux autres formats).
-- [ ] Schéma SQL : users, journeys, steps, comments, tags, avec les index et la colonne de suppression logique.
-- [ ] Squelette du README et création des dossiers de l'arborescence.
+- [x] `core/types.ts` : `Context`, `Handler`, `Middleware`, `Next`, la forme de `Response` et le type `Config`.
+- [x] `core/errors.ts` : `HttpError` et le format d'erreur unique `{ error: { code, message, details } }`.
+- [x] `core/response.ts` : l'interface des sérialiseurs (JSON par défaut, ouverture aux autres formats).
+- [x] Schéma SQL : users, journeys, steps, comments, tags, avec les index et la colonne de suppression logique.
+- [x] Squelette du README et création des dossiers de l'arborescence.
 
 ### Framework
 
-- [ ] Module de configuration : lecture de l'environnement à un seul endroit, validation au démarrage avec un message nommant la valeur fautive, aucun secret par défaut.
-- [ ] Kernel : démarrage, ouverture de la base, enregistrement des routes, arrêt propre.
-- [ ] Registre de routes statique, vidable, avec la déclaration chaînable `.name()`.
-- [ ] Groupes imbriqués : préfixe, middlewares et préfixe de nom.
-- [ ] Erreur au démarrage si un nom de route est dupliqué.
-- [ ] Compilation des motifs : `{param}`, plusieurs paramètres, `{nom}.json`, fin de chemin entière, littéraux.
-- [ ] Priorité des routes statiques (via une `Map`), puis des dynamiques.
-- [ ] 404, puis 405 avec l'en-tête `Allow`.
-- [ ] Versionnement : version par défaut, version résolue exposée dans le contexte.
-- [ ] Génération d'URL : même encodage que la résolution, erreur explicite si le nom ou un paramètre manque.
-- [ ] Pipeline en oignon : ordre global, puis groupe, puis route.
-- [ ] Robustesse du pipeline : capture des erreurs après `next`, réponse unique, erreurs asynchrones capturées.
-- [ ] Sérialiseurs : JSON, texte, HTML et XML.
-- [ ] Tests à 100 % sur tout ce qui précède.
+- [x] Module de configuration : lecture de l'environnement à un seul endroit, validation au démarrage avec un message nommant la valeur fautive, aucun secret par défaut.
+- [x] Kernel : démarrage, ouverture de la base, enregistrement des routes, arrêt propre.
+- [x] Registre de routes statique, vidable, avec la déclaration chaînable `.name()`.
+- [x] Groupes imbriqués : préfixe, middlewares et préfixe de nom.
+- [x] Erreur au démarrage si un nom de route est dupliqué.
+- [x] Compilation des motifs : `{param}`, plusieurs paramètres, `{nom}.json`, fin de chemin entière, littéraux.
+- [x] Priorité des routes statiques (via une `Map`), puis des dynamiques.
+- [x] 404, puis 405 avec l'en-tête `Allow`.
+- [x] Versionnement : version par défaut, version résolue exposée dans le contexte.
+- [x] Génération d'URL : même encodage que la résolution, erreur explicite si le nom ou un paramètre manque.
+- [x] Pipeline en oignon : ordre global, puis groupe, puis route.
+- [x] Robustesse du pipeline : capture des erreurs après `next`, réponse unique, erreurs asynchrones capturées.
+- [x] Sérialiseurs : JSON, texte, HTML et XML.
+- [x] Tests à 100 % sur tout ce qui précède.
 
 Bonus : SSE.
 
