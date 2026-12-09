@@ -32,3 +32,4 @@ Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que 
 | [Le Query Builder : pas un ORM, et comment il protège la base](query-builder.md) | Framework | Adrien | — | — |
 | [Le jeton JWT, 401 contre 403, et le hachage bcrypt](jwt-et-mots-de-passe.md) | Framework | Adrien | — | — |
 | [Le téléversement sûr : multipart, type réel, nom généré, chemin forgé](televersement.md) | Framework | Adrien | — | — |
+| [Ne rien révéler : énumération de comptes, temps de réponse et limite d'essais](enumeration-de-comptes.md) | Sécurité | Adrien | — | — |
