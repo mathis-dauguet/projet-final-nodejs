@@ -193,14 +193,43 @@ Toutes les routes répondent aussi avec le préfixe de version (`/v1/me` équiva
 | --- | --- | --- | --- | --- |
 | `GET` | `/health` | `health` | public | ✅ |
 | `GET` | `/metrics` | `metrics` | public | ✅ |
-| `POST` | `/auth/register` | `auth.register` | public | 🚧 501 |
-| `POST` | `/auth/login` | `auth.login` | public | 🚧 501 |
-| `GET` | `/me` | `me.show` | jeton (401 sinon) | 🚧 501 |
-| `PATCH` | `/me` | `me.update` | jeton (401 sinon) | 🚧 501 |
-| `PUT` | `/me/avatar` | `me.avatar` | jeton (401 sinon), corps multipart | 🚧 501 |
+| `POST` | `/auth/register` | `auth.register` | public | ✅ |
+| `POST` | `/auth/login` | `auth.login` | public, 3 essais par compte et par IP sur 10 min | ✅ |
+| `GET` | `/me` | `me.show` | jeton (401 sinon) | ✅ |
+| `PATCH` | `/me` | `me.update` | jeton (401 sinon) | ✅ |
+| `PUT` | `/me/avatar` | `me.avatar` | jeton (401 sinon), corps multipart | ✅ |
+| `GET` | `/admin/users` | `admin.users.index` | jeton et rôle `admin` (401, puis 403) | ✅ |
 | `GET` | `/uploads/{path*}` | `uploads.show` | public | ✅ |
 
-🚧 501 : la route existe, avec son nom et ses middlewares, mais son contrôleur répond `501 NOT_IMPLEMENTED` en attendant d'être écrit. Pas de route de déconnexion : le client abandonne son jeton, l'expiration fait le reste (§ 3.1).
+Pas de route de déconnexion : le client abandonne son jeton, l'expiration fait le reste (§ 3.1).
+
+### Comptes
+
+| Route | Corps ou paramètres | Réponse |
+| --- | --- | --- |
+| `POST /auth/register` | JSON `{ firstName, lastName, email, password }` ; mot de passe de 8 à 72 caractères (et 72 octets au plus) | `201` et le profil. Courriel déjà pris : `409 REGISTRATION_FAILED`, sans dire pourquoi. |
+| `POST /auth/login` | JSON `{ email, password }` | `200 { token, tokenType: "Bearer", expiresIn }`. Compte inexistant ou mauvais mot de passe : la même `401 INVALID_CREDENTIALS`, dans le même temps. Au 4ᵉ essai en 10 minutes : `429` avec `Retry-After`. |
+| `GET /me` | en-tête `Authorization: Bearer <jeton>` | le profil |
+| `PATCH /me` | JSON `{ firstName?, lastName?, displayName? }` | le profil mis à jour |
+| `PUT /me/avatar` | `multipart/form-data`, champ de fichier `avatar` (JPEG, PNG ou WebP, `UPLOAD_MAX_SIZE` au plus) | le profil ; l'ancien avatar est supprimé |
+| `GET /admin/users` | `?page=1&limit=20` (100 au plus) | `{ data, total, page, limit }` |
+
+Profil : `{ id, email, firstName, lastName, displayName, role, avatarUrl, createdAt, updatedAt }`. À l'inscription, `displayName` vaut « Prénom Nom » ; il se change ensuite librement (c'est le nom affiché une fois connecté). Le courriel est enregistré en minuscules. Le rôle n'est jamais lu dans le corps d'une requête : une inscription crée toujours un compte `user`.
+
+### Créer un compte administrateur
+
+S'inscrire normalement (`POST /auth/register`), puis donner le rôle dans la base :
+
+```bash
+# En local
+echo "UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';" \
+  | docker exec -i carnet-voyage-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+# En production (dans le terminal du conteneur db, sur Coolify)
+psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE users SET role = 'admin' WHERE email = 'admin@example.com'"
+```
+
+Le rôle est écrit dans le jeton : il faut **se reconnecter** pour obtenir un jeton `admin`.
 
 ## Base de données
 
@@ -229,6 +258,7 @@ Dans Coolify :
 - `TRUST_PROXY=true` est forcé : derrière le proxy, l'IP du client est lue dans `X-Forwarded-For`.
 - `restart: unless-stopped` relance les conteneurs après un plantage ou un redémarrage du serveur.
 - L'arrêt est gracieux : SIGTERM, l'API termine les requêtes en cours, ferme la base et sort avec le code 0 (délai maximal : 30 s).
+- **Après une modification de `schema.sql`** : le schéma n'est joué qu'à la création du volume `pgdata`, donc une base déjà en service ne reçoit pas les changements toute seule. Une fois l'image `db` reconstruite (redéploiement), rejouer le schéma dans le terminal du conteneur `db` : `psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/01-schema.sql`. Le fichier est rejouable sans risque. En local, c'est la commande « Créer les tables » de l'installation.
 
 Pour vérifier en local que tout démarre comme sur Coolify (`--wait` échoue si un service n'est pas en bonne santé) :
 

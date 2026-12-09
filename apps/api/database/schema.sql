@@ -5,12 +5,20 @@ CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   email         VARCHAR(255) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  first_name    VARCHAR(100) NOT NULL DEFAULT '',
+  last_name     VARCHAR(100) NOT NULL DEFAULT '',
+  -- Nom affiché une fois connecté : « Prénom Nom » à l'inscription, modifiable ensuite.
   display_name  VARCHAR(100) NOT NULL,
   role          VARCHAR(20)  NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   avatar_path   VARCHAR(255),
   created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
   updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+
+-- Colonnes ajoutées après la première version du schéma : une base déjà créée les reçoit
+-- en rejouant ce fichier (sans effet si elles existent déjà).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name  VARCHAR(100) NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS journeys (
   id          SERIAL PRIMARY KEY,
