@@ -78,10 +78,13 @@ const accountGone = (): HttpError => new HttpError(401, 'UNAUTHENTICATED', 'Auth
 /**
  * Hachage de référence, au même coût que les vrais : sans compte, la connexion compare quand
  * même le mot de passe à ce hachage, pour répondre en autant de temps qu'avec un compte.
- * Calculé une fois, au premier besoin.
+ * Calculé une seule fois, dès le chargement : calculé à la première connexion sans compte,
+ * il la rendrait deux fois plus lente, et cet écart trahirait justement le compte inexistant.
  */
 let dummyHash: Promise<string> | undefined
 const getDummyHash = (): Promise<string> => (dummyHash ??= hashPassword('no-account-placeholder', config.bcryptCost))
+// Le catch évite un rejet non géré si BCRYPT_COST est invalide : le kernel refuse alors de démarrer.
+void getDummyHash().catch(() => undefined)
 
 // ---------- Contrôleurs ----------
 
