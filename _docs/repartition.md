@@ -57,7 +57,7 @@ Bonus : SSE.
 
 ### Métier
 
-- [ ] Fonctionnalité 1 : inscription (409 qui ne révèle rien), connexion (réponse identique dans les deux cas d'échec), profil, mise à jour, avatar.
+- [x] Fonctionnalité 1 : inscription (409 qui ne révèle rien), connexion (réponse identique dans les deux cas d'échec), profil, mise à jour, avatar.
 
 Bonus : interface readline.
 
