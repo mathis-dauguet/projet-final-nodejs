@@ -59,7 +59,7 @@ Bonus : SSE.
 
 - [x] Fonctionnalité 1 : inscription (409 qui ne révèle rien), connexion (réponse identique dans les deux cas d'échec), profil, mise à jour, avatar.
 
-Bonus : interface readline.
+Bonus : interface readline — non retenu (décision d'Adrien, décembre 2026).
 
 ## Membre C — Mathis : middlewares, infrastructure et métier principal
 

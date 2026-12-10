@@ -63,7 +63,7 @@ On ne stocke jamais un mot de passe, ni chiffré (on pourrait le déchiffrer), n
 Un hachage rapide (SHA-256) ne suffit pas : un attaquant qui vole la base essaierait des milliards de mots de passe par seconde. bcrypt ajoute deux protections :
 
 - **un sel** : une valeur aléatoire, différente pour chaque hachage. Deux utilisateurs avec le même mot de passe ont deux hachages différents, et les tables de hachages précalculées ne servent à rien ;
-- **un coût** : bcrypt répète son calcul 2^coût fois. Avec un coût de 12, un hachage prend environ une demi-seconde avec `bcryptjs` (mesuré : 528 ms sur nos machines) : acceptable pour une connexion, énorme pour qui en teste des milliards. Chaque point de coût en plus double ce temps.
+- **un coût** : bcrypt répète son calcul 2^coût fois. Avec un coût de 12, un hachage prend environ 0,2 seconde avec `bcryptjs` (mesuré : 199 à 240 ms sur nos machines, sur plusieurs essais) : acceptable pour une connexion, énorme pour qui en teste des milliards. Chaque point de coût en plus double ce temps.
 
 Le sel et le coût sont **écrits dans le hachage** lui-même, ce qui explique que `verifyPassword` n'ait besoin que du mot de passe et du hachage :
 
