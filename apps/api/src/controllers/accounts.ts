@@ -50,8 +50,10 @@ const profileBody = v.object({
 
 const adminListQuery = v.object({
   page: v.number().int().min(1).coerce().default(1),
-  limit: v.number().int().min(1).max(100).coerce().default(20),
+  limit: v.number().int().min(1).coerce().default(20),
 })
+
+const ADMIN_MAX_PAGE_SIZE = 100
 
 /** Au-delà de 72 octets, bcrypt ignore la fin : deux mots de passe différents seraient confondus. */
 const PASSWORD_MAX_BYTES = 72
@@ -165,7 +167,9 @@ export const updateAvatar: Handler = async (ctx) => {
 
 /** GET /admin/users : liste paginée des comptes, réservée aux admins. */
 export const listAccounts: Handler = async ({ query }) => {
-  const { page, limit } = adminListQuery.parse(Object.fromEntries(query))
+  const input = adminListQuery.parse(Object.fromEntries(query))
+  const page = input.page
+  const limit = Math.min(input.limit, ADMIN_MAX_PAGE_SIZE)
   const { data, total } = await listUsers(limit, (page - 1) * limit)
   return json({ data, total, page, limit })
 }
