@@ -52,7 +52,7 @@ Le `.env` contient des secrets : il est ignoré par Git et ne doit jamais être 
 
 ### 3. Lancer PostgreSQL dans Docker
 
-En attendant le `docker-compose.yml`, la base se lance avec un simple conteneur. Toutes les commandes se lancent depuis la racine du projet.
+Pour lancer PostgreSQL seul, sans démarrer l'API ni la pile d'observabilité, utilise un simple conteneur. Toutes les commandes se lancent depuis la racine du projet.
 
 ```bash
 # Créer et démarrer le conteneur (à faire une seule fois)
@@ -290,16 +290,22 @@ L'application est hébergée sur **Coolify**, à partir de [`docker-compose.yml`
 | --- | --- |
 | `db` | PostgreSQL 17, avec le schéma intégré à l'image ([`apps/api/database/Dockerfile`](apps/api/database/Dockerfile)) et joué à la création du volume. Aucun port publié, réseau interne sans accès extérieur, données dans le volume nommé `pgdata`. |
 | `api` | L'image de production du `Dockerfile` : sortie de rolldown seulement, utilisateur non-root, contrôle de santé sur `/health`. Fichiers téléversés dans le volume `uploads`. Aucun port publié. |
+| `loki` | Stockage des journaux, conservés 7 jours dans le volume `lokidata`. Accessible uniquement sur le réseau Docker. |
+| `alloy` | Collecte les journaux Docker des services `api`, `db` et `loki` (marqués explicitement par ce projet), et les transmet à Loki. Nécessite le socket Docker de l'hôte. |
 
 Le HTTPS n'est pas dans le dépôt : c'est le reverse proxy de Coolify (Traefik) qui sert le nom de domaine, avec un certificat Let's Encrypt renouvelé automatiquement, puis transmet les requêtes à l'API.
 
 Dans Coolify :
 
 1. Nouvelle ressource depuis le dépôt GitHub, type **Docker Compose**, fichier `docker-compose.yml`.
-2. Variables d'environnement : `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` et `JWT_SECRET` (obligatoires, générées avec `openssl rand -hex 24` et `openssl rand -hex 32`), plus les réglages facultatifs de `.env.example`.
+2. Variables d'environnement : `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` et `GRAFANA_NETWORK` (obligatoires). `GRAFANA_NETWORK` est le nom du réseau Docker privé partagé avec la ressource Grafana existante. Utiliser le nom exact du réseau sur le serveur, souvent `coolify`.
 3. Domaine du service `api` : `https://<nom-de-domaine>:3000` (le `:3000` indique le port du conteneur ; le public passe par le port 443).
+4. Connecter également la ressource Grafana existante à ce réseau (en gardant ses réseaux actuels). Dans sa définition Compose, déclarer le réseau comme externe et l'ajouter au service Grafana, avec la même valeur de `GRAFANA_NETWORK`. Dans Grafana, ajouter une source de données **Loki** avec l'URL `http://loki:3100` et l'accès **Server/Proxy**. Loki n'a pas de port public.
 
 - Les secrets manquants sont refusés avant tout démarrage (`JWT_SECRET is required`).
+- Le réseau Docker défini par `GRAFANA_NETWORK` doit exister avant le déploiement. Dans Coolify, utilise le réseau privé auquel la ressource Grafana est connectée ; en local, crée le réseau indiqué avec `docker network create <nom-du-réseau>`.
+- Alloy a besoin d'accéder au socket Docker pour découvrir et lire les journaux des conteneurs. Le montage est en lecture seule, mais ce socket donne à Alloy un accès privilégié au démon Docker : ne pas exposer Alloy ou son port d'administration hors du réseau Docker.
+- Après avoir ajouté la source, ouvrir **Explore**, choisir **Loki** et rechercher les journaux de l'API avec `{service="api"}`.
 - `TRUST_PROXY=true` est forcé : derrière le proxy, l'IP du client est lue dans `X-Forwarded-For`.
 - `restart: unless-stopped` relance les conteneurs après un plantage ou un redémarrage du serveur.
 - L'arrêt est gracieux : SIGTERM, l'API termine les requêtes en cours, ferme la base et sort avec le code 0 (délai maximal : 30 s).
