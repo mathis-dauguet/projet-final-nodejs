@@ -290,7 +290,7 @@ L'application est hébergée sur **Coolify**, à partir de [`docker-compose.yml`
 | --- | --- |
 | `db` | PostgreSQL 17, avec le schéma intégré à l'image ([`apps/api/database/Dockerfile`](apps/api/database/Dockerfile)) et joué à la création du volume. Aucun port publié, réseau interne sans accès extérieur, données dans le volume nommé `pgdata`. |
 | `api` | L'image de production du `Dockerfile` : sortie de rolldown seulement, utilisateur non-root, contrôle de santé sur `/health`. Fichiers téléversés dans le volume `uploads`. Aucun port publié. |
-| `loki` | Stockage des journaux, conservés 7 jours dans le volume `lokidata`. Accessible uniquement sur le réseau Docker. |
+| `loki` | Image construite depuis [`observability/loki/Dockerfile`](observability/loki/Dockerfile), configuration intégrée et journaux conservés 7 jours dans `lokidata`. Accessible uniquement sur le réseau Docker. |
 | `alloy` | Image construite depuis [`observability/alloy/Dockerfile`](observability/alloy/Dockerfile), avec sa configuration intégrée. Collecte les journaux marqués des services `api`, `db` et `loki`, et les transmet à Loki. Nécessite le socket Docker de l'hôte. |
 
 Le HTTPS n'est pas dans le dépôt : c'est le reverse proxy de Coolify (Traefik) qui sert le nom de domaine, avec un certificat Let's Encrypt renouvelé automatiquement, puis transmet les requêtes à l'API.

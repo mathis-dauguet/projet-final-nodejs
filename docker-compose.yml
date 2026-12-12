@@ -50,13 +50,15 @@ services:
     networks: [backend, default]
 
   loki:
-    image: grafana/loki:3.7.11
+    image: carnet-voyage/loki:3.7.11
+    build:
+      context: ./observability
+      dockerfile: loki/Dockerfile
     restart: unless-stopped
     labels:
       com.carnet-voyage.logs: 'true'
     command: ['-config.file=/etc/loki/config.yml']
     volumes:
-      - ./observability/loki-config.yml:/etc/loki/config.yml:ro
       - lokidata:/loki
     networks:
       default:
