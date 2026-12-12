@@ -200,6 +200,18 @@ Toutes les routes répondent aussi avec le préfixe de version (`/v1/me` équiva
 | `PUT` | `/me/avatar` | `me.avatar` | jeton (401 sinon), corps multipart | ✅ |
 | `GET` | `/admin/users` | `admin.users.index` | jeton et rôle `admin` (401, puis 403) | ✅ |
 | `GET` | `/uploads/{path*}` | `uploads.show` | public | ✅ |
+| `GET` | `/journeys` | `journeys.index` | public (jeton facultatif) | ✅ |
+| `POST` | `/journeys` | `journeys.store` | jeton, JSON ou multipart | ✅ |
+| `GET` | `/journeys/{journeyId}` | `journeys.show` | public si carnet public, sinon autrice seule (404) | ✅ |
+| `PATCH` | `/journeys/{journeyId}` | `journeys.update` | autrice seule (404 sinon) | ✅ |
+| `DELETE` | `/journeys/{journeyId}` | `journeys.destroy` | autrice seule (404 sinon) | ✅ |
+| `POST` | `/journeys/{journeyId}/steps` | `journeys.steps.store` | autrice seule, JSON ou multipart | ✅ |
+| `PATCH` | `/journeys/{journeyId}/steps/{stepId}/position` | `journeys.steps.move` | autrice seule | ✅ |
+| `GET` | `/journeys/{journeyId}/comments` | `journeys.comments.index` | comme le carnet | ✅ |
+| `POST` | `/journeys/{journeyId}/comments` | `journeys.comments.store` | jeton, carnet lisible | ✅ |
+| `DELETE` | `/journeys/{journeyId}/comments/{commentId}` | `journeys.comments.destroy` | auteur du commentaire seulement (404 sinon) | ✅ |
+
+Les routes `/journeys…` existent aussi en version 2 (`/v2/journeys…`, noms préfixés par `v2.` : `v2.journeys.index`). Seules la liste et le détail changent de forme ; voir [Carnets](#carnets).
 
 Pas de route de déconnexion : le client abandonne son jeton, l'expiration fait le reste (§ 3.1).
 
@@ -212,9 +224,42 @@ Pas de route de déconnexion : le client abandonne son jeton, l'expiration fait 
 | `GET /me` | en-tête `Authorization: Bearer <jeton>` | le profil |
 | `PATCH /me` | JSON `{ firstName?, lastName?, displayName? }` | le profil mis à jour |
 | `PUT /me/avatar` | `multipart/form-data`, champ de fichier `avatar` (JPEG, PNG ou WebP, `UPLOAD_MAX_SIZE` au plus) | le profil ; l'ancien avatar est supprimé |
-| `GET /admin/users` | `?page=1&limit=20` (100 au plus) | `{ data, total, page, limit }` |
+| `GET /admin/users` | `?page=1&limit=20` (au-delà de 100, ramené à 100) | `{ data, total, page, limit }` |
 
 Profil : `{ id, email, firstName, lastName, displayName, role, avatarUrl, createdAt, updatedAt }`. À l'inscription, `displayName` vaut « Prénom Nom » ; il se change ensuite librement (c'est le nom affiché une fois connecté). Le courriel est enregistré en minuscules. Le rôle n'est jamais lu dans le corps d'une requête : une inscription crée toujours un compte `user`.
+
+### Carnets
+
+Règles d'accès :
+
+- **Un carnet privé n'existe que pour son autrice.** Pour toute autre personne, connectée ou non, il répond `404`, jamais `403` (§ 2.9).
+- **Seule l'autrice modifie ou supprime son carnet, et ajoute ou déplace ses étapes.** Les autres reçoivent `404`, même sur un carnet public (décision d'équipe, point 4 des [questions ouvertes](_docs/questions-ouvertes.md)).
+- L'autrice d'un carnet ou d'un commentaire vient du jeton. Un `authorId` envoyé dans le corps est retiré par la validation.
+- Un identifiant mal formé (`/journeys/abc`) ou trop grand répond `404`, comme un identifiant inconnu.
+
+| Route | Corps ou paramètres | Réponse |
+| --- | --- | --- |
+| `GET /journeys` | `?author=<id>&visibility=public\|private&q=<texte>&sort=created_at\|stepsCount\|commentsCount&limit=20&offset=0` | `{ data, total, limit, offset }`, triés par ordre décroissant. `q` cherche dans le titre et le résumé (plein texte, français). `limit` au-delà de 50 est **ramené** à 50. |
+| `POST /journeys` | JSON `{ title, summary?, visibility?, tags? }`, ou `multipart/form-data` avec `title`, `summary`, `visibility` et le fichier `cover` (les tags se donnent alors avec `PATCH`) | `201` et le détail du carnet. Visibilité par défaut : `private`. |
+| `GET /journeys/{id}` | | le détail (voir ci-dessous) |
+| `PATCH /journeys/{id}` | JSON `{ title?, summary?, visibility?, tags? }` ; `tags` remplace tous les tags | le détail mis à jour |
+| `DELETE /journeys/{id}` | | `204`, suppression logique (`deleted_at`) |
+| `POST /journeys/{id}/steps` | JSON `{ title, date: "AAAA-MM-JJ", description?, position? }`, ou multipart avec le fichier `photo` | `201` et `{ data }` : toutes les étapes dans l'ordre. Sans `position`, l'étape va à la fin ; avec, les suivantes sont décalées. |
+| `PATCH /journeys/{id}/steps/{stepId}/position` | JSON `{ position }` (à partir de 0 ; au-delà de la fin, ramenée à la fin) | `{ data }` : toutes les étapes dans le nouvel ordre |
+| `GET /journeys/{id}/comments` | `?limit=20&offset=0` (50 au plus) | `{ data, total, limit, offset }`, du plus ancien au plus récent |
+| `POST /journeys/{id}/comments` | JSON `{ content }` (texte brut, 2 000 caractères au plus) | `201` et le commentaire |
+| `DELETE /journeys/{id}/comments/{commentId}` | | `204`, suppression logique : le commentaire reste en base, attaché au carnet, mais n'apparaît plus |
+
+**Liste et carnets privés** : la liste ne montre que des carnets publics, sauf quand on filtre sur soi-même (`?author=<mon id>`), qui montre aussi ses carnets privés. Le Query Builder n'a pas de `OR` (« publics ou les miens »), et cette règle n'en a pas besoin.
+
+**Commentaires échappés** : un commentaire est enregistré tel quel (texte brut). Chaque réponse le renvoie dans `content` (brut) et dans `contentHtml`, échappé avec `escapeHtml` du framework (`<script>` devient `&lt;script&gt;`), prêt à être inséré dans une page.
+
+**Versions** (§ 3.3) :
+
+| | v1 (`/journeys`, `/v1/journeys`) | v2 (`/v2/journeys`) |
+| --- | --- | --- |
+| Liste | `{ id, title, summary, createdAt, stepsCount }` | v1 + `author { id, displayName, avatarUrl }`, `coverUrl`, `tags`, `updatedAt` |
+| Détail | carnet, `author`, `stepsCount`, `commentsCount`, `steps` triées par position | v1 + `tags` + `comments` (les 20 premiers, `{ data, total }`) |
 
 ### Créer un compte administrateur
 

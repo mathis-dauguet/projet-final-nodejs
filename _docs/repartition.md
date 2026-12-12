@@ -84,11 +84,11 @@ Bonus : interface readline — non retenu (décision d'Adrien, décembre 2026).
 
 ### Métier
 
-- [ ] Liste des carnets : filtres, recherche, tri, pagination bornée, total renvoyé.
-- [ ] CRUD des carnets, modification et suppression par la seule propriétaire.
-- [ ] Étapes : ajout et réordonnancement.
-- [ ] Commentaires : création, liste paginée, suppression logique.
-- [ ] Versions v1 et v2 de la liste et du détail.
+- [x] Liste des carnets : filtres, recherche, tri, pagination bornée, total renvoyé.
+- [x] CRUD des carnets, modification et suppression par la seule propriétaire.
+- [x] Étapes : ajout et réordonnancement.
+- [x] Commentaires : création, liste paginée, suppression logique.
+- [x] Versions v1 et v2 de la liste et du détail.
 - [x] Route de métriques.
 
 Bonus : WebSocket.

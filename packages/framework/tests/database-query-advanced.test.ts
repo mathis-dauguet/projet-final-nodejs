@@ -7,6 +7,16 @@ import { Query } from '../src/database/query'
 const journeys = () => Query.table('journeys')
 
 describe('join and leftJoin', () => {
+  it('adds an IS NULL condition to the join itself with whereNull', () => {
+    const query = journeys().leftJoin('comments', 'comments.journey_id', '=', 'journeys.id', {
+      whereNull: 'comments.deleted_at',
+    })
+    expect(query.toSQL().text).toBe(
+      'SELECT * FROM "journeys" LEFT JOIN "comments" ON "comments"."journey_id" = "journeys"."id"' +
+        ' AND "comments"."deleted_at" IS NULL',
+    )
+  })
+
   it('builds inner and left joins between two columns, without any value', () => {
     const query = journeys()
       .join('users', 'users.id', '=', 'journeys.author_id')

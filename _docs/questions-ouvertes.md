@@ -8,11 +8,12 @@ Exigences du sujet qui n'apparaissent dans aucune tâche de la répartition. À 
 
 | Manque | Référence | Proposition |
 | --- | --- | --- |
-| Les commentaires sont du texte brut, **échappé à l'affichage** | § 3.2 | C |
-| **Tags** : la liste v2 doit les renvoyer, mais aucune tâche ne les crée ni ne les associe aux carnets | § 3.3 | à attribuer |
+| Les commentaires sont du texte brut, **échappé à l'affichage** | § 3.2 | ✅ fait (feat/journeys) : `content` brut et `contentHtml` échappé par `escapeHtml` |
+| **Tags** : la liste v2 doit les renvoyer, mais aucune tâche ne les crée ni ne les associe aux carnets | § 3.3 | ✅ fait (feat/journeys) : champ `tags` du carnet (liste JSON), à la création et à la modification, comme dans l'exemple de `framework.md` ; tags inconnus créés à la volée |
 | **Application de `schema.sql`** à la base, en local et en production | § 2.12 | C (docker-compose) |
 | **Compte administrateur** : sans lui, les rôles et le 403 ne peuvent pas être démontrés | § 3.1, § 6 | ✅ fait (PR #11) : commande SQL dans le README, route `GET /admin/users` |
 | **Déconnexion** : rien à coder (le client abandonne le jeton), mais à documenter | § 3.1 | ✅ fait : documentée dans le README et `_docs/framework.md` |
+| **Pagination de `GET /admin/users`** : `limit` au-delà de 100 était refusé (422), alors que le § 3.4 demande de le ramener au maximum | § 3.4 | ✅ corrigé (feat/journeys) : ramené à 100 |
 | **Mot de passe jamais journalisé** : la journalisation ne doit pas écrire le corps des requêtes | § 2.9 | C |
 | **README vérifié** : déploiement, justification écrite d'une éventuelle directive `@ts-expect-error` | § 2.11, § 6 | tous |
 | Bonus **programmation fonctionnelle** (1 point), non attribué | § 4.3 | à décider |
@@ -24,7 +25,7 @@ Exigences du sujet qui n'apparaissent dans aucune tâche de la répartition. À 
 1. **`@vitest/coverage-v8` n'est pas dans la liste des dépendances autorisées** (§ 5.2, malus de −3). L'énoncé exige pourtant un seuil de couverture bloquant (§ 2.10), que `vitest` seul ne fournit pas. La validation écrite du formateur (étape 0) est donc indispensable.
 2. **Flux d'événements : socle ou bonus ?** Le § 2.3 demande qu'un contrôleur puisse répondre en « XML, HTML, texte brut, ou un flux d'événements ». La répartition ne prévoit le SSE qu'en bonus (§ 4.1). Il faut au minimum vérifier que le socle laisse cette porte ouverte.
 3. **Inscription avec un courriel déjà pris** (§ 3.1) : l'énoncé demande un conflit qui « ne révèle pas si le compte existe déjà », alors qu'un statut 409 le révèle en lui-même. Deux lectures : 409 avec un message générique, ou réponse identique dans tous les cas. **Tranché (PR #11)** : 409 `REGISTRATION_FAILED`, message « Registration failed » qui ne cite ni le courriel ni la raison ; le mot de passe est haché avant de consulter la base, pour un temps de réponse identique. Limite assumée : le statut 409 lui-même indique qu'un compte existe.
-4. **Carnet d'une autre utilisatrice : 404 ou 403 ?** Le § 2.9 impose 404 « et non 403 » pour ne pas révéler l'existence d'une ressource ; le § 3.2 parle d'un « accès refusé, et non une information sur l'existence ». Une seule règle à fixer pour toute l'API.
+4. **Carnet d'une autre utilisatrice : 404 ou 403 ?** Le § 2.9 impose 404 « et non 403 » pour ne pas révéler l'existence d'une ressource ; le § 3.2 parle d'un « accès refusé, et non une information sur l'existence ». Une seule règle à fixer pour toute l'API. **Tranché (Mathis, feat/journeys)** : 404 dans tous les cas. Un carnet privé d'une autre personne est invisible (404 en lecture comme en écriture), et modifier ou supprimer le carnet public d'une autre personne répond aussi 404.
 5. **Gestionnaire d'erreurs central attribué deux fois** : il figure dans les tâches de C, mais le kernel le fait déjà (message générique en production compris).
 6. **Middlewares configurables depuis la configuration** (§ 2.5) : le type `Config` prévoit la limite de débit, mais rien pour la compression (taille minimale) ni la journalisation.
 7. **En-têtes de sécurité** : ils font partie de la configuration, mais leurs valeurs sont fixées dans le code et ne se règlent pas depuis l'environnement. À confirmer comme suffisant pour le § 2.9.

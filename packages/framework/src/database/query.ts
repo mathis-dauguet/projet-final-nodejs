@@ -101,8 +101,14 @@ export class Query extends Executable {
   }
 
   /** Jointure externe gauche : toutes les lignes sont gardées, avec NULL quand `table` n'a pas de correspondance. */
-  leftJoin(table: string, left: string, operator: ComparisonOperator, right: string): Query {
-    return this.#join('LEFT JOIN', table, left, operator, right)
+  leftJoin(
+    table: string,
+    left: string,
+    operator: ComparisonOperator,
+    right: string,
+    options: { whereNull?: string } = {},
+  ): Query {
+    return this.#join('LEFT JOIN', table, left, operator, right, options.whereNull)
   }
 
   /** Condition `colonne opérateur valeur`. La valeur part toujours en paramètre lié. */
@@ -227,8 +233,16 @@ export class Query extends Executable {
     return { text, values: params.values }
   }
 
-  #join(kind: string, table: string, left: string, operator: ComparisonOperator, right: string): Query {
-    const join = `${kind} ${quoteName(table)} ON ${quoteColumn(left)} ${checkOperator(operator)} ${quoteColumn(right)}`
+  #join(
+    kind: string,
+    table: string,
+    left: string,
+    operator: ComparisonOperator,
+    right: string,
+    nullColumn?: string,
+  ): Query {
+    let join = `${kind} ${quoteName(table)} ON ${quoteColumn(left)} ${checkOperator(operator)} ${quoteColumn(right)}`
+    if (nullColumn !== undefined) join += ` AND ${quoteColumn(nullColumn)} IS NULL`
     return this.#with({ joins: [...this.#state.joins, join] })
   }
 

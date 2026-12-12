@@ -312,7 +312,7 @@ const one = await db.table('users').where('email', '=', email).first(userRow) //
 | `where(col, op, valeur)` | `=`, `<>`, `<`, `<=`, `>`, `>=`, `like`, `ilike` ; toujours combinées par `AND` |
 | `whereIn(col, [...])`, `whereNull(col)`, `whereNotNull(col)` | `IN (...)` (liste vide : aucune ligne), `IS NULL`, `IS NOT NULL` |
 | `whereSearch([cols], terme, langue?)` | recherche plein texte, même expression que l'index `journeys_search_idx` (`french` par défaut, ou `english`, `simple`) |
-| `join(table, a, op, b)`, `leftJoin(...)` | `INNER JOIN`, `LEFT JOIN` entre deux colonnes |
+| `join(table, a, op, b)`, `leftJoin(table, a, op, b, { whereNull? })` | `INNER JOIN`, `LEFT JOIN` entre deux colonnes ; `whereNull` ajoute `AND colonne IS NULL` à la jointure (compter les commentaires non supprimés sans perdre les carnets qui n'en ont pas) |
 | `aggregate(fn, col, alias)` | `count` (avec `*`), `countDistinct`, `sum`, `avg`, `min`, `max` |
 | `groupBy(...cols)`, `having(fn, col, op, valeur)` | `GROUP BY`, `HAVING` |
 | `orderBy(col, 'asc' \| 'desc')`, `limit(n)`, `offset(n)` | tri (un alias d'agrégation est accepté) et pagination |
