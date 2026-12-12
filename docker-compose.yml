@@ -64,7 +64,10 @@ services:
         aliases: [carnet-voyage-loki]
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: carnet-voyage/alloy:1.22.1
+    build:
+      context: ./observability/alloy
+      dockerfile: Dockerfile
     restart: unless-stopped
     command:
       - run
@@ -73,7 +76,6 @@ services:
       - /etc/alloy/config.alloy
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - alloydata:/var/lib/alloy/data
     depends_on:
       - loki
