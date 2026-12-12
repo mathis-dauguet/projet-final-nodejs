@@ -34,8 +34,9 @@ Ce que Compose apporte par rapport à plusieurs `docker run` :
 ## Dans notre projet
 
 - Le [`Dockerfile`](../../Dockerfile) construit l'image de production de l'API (non-root, sans les sources TypeScript).
-- Le `docker-compose.yml` reste à écrire (tâche de Mathis, voir la [répartition](../repartition.md)). Le sujet exige l'API, PostgreSQL non exposé, un volume nommé et un contrôle de santé qui fait échouer le déploiement ([§ 2.12](../sujet.md#212-le-déploiement)).
-- En attendant, le [README](../../README.md#3-lancer-postgresql-dans-docker) utilise des `docker run`. Un profil de développement (`docker compose --profile dev up -d`) pourrait plus tard lancer la base et Adminer.
+- Le [`docker-compose.yml`](../../docker-compose.yml) lance PostgreSQL, l'API, Loki et Grafana Alloy. PostgreSQL reste sur un réseau interne avec un volume nommé, et le contrôle de santé de l'API fait échouer le déploiement si elle ne répond pas ([§ 2.12](../sujet.md#212-le-déploiement)).
+- Grafana Alloy collecte les journaux des conteneurs marqués par le projet en lisant le socket Docker de l'hôte, puis les envoie à Loki. Le socket permet un accès privilégié au démon Docker ; Alloy et Loki restent donc sans port publié. Loki rejoint aussi le réseau externe partagé avec la ressource Grafana, où il est joignable sous l'alias unique `carnet-voyage-loki`. La source Loki s'ajoute dans Grafana avec l'URL `http://carnet-voyage-loki:3100`.
+- Le [README](../../README.md#3-lancer-postgresql-dans-docker) conserve une procédure `docker run` pour démarrer PostgreSQL seul. Adminer n'est pas inclus dans Compose ; il pourrait être ajouté plus tard avec un profil de développement.
 
 ## Questions possibles en soutenance
 

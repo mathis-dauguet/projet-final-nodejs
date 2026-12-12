@@ -4,6 +4,8 @@ services:
   db:
     build: apps/api/database
     restart: unless-stopped
+    labels:
+      com.carnet-voyage.logs: 'true'
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
@@ -24,6 +26,8 @@ services:
     restart: unless-stopped
     init: true
     stop_grace_period: 30s
+    labels:
+      com.carnet-voyage.logs: 'true'
     env_file:
       - path: .env
         required: false
@@ -45,11 +49,46 @@ services:
     # Contrôle de santé (GET /health) : dans le Dockerfile.
     networks: [backend, default]
 
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    labels:
+      com.carnet-voyage.logs: 'true'
+    command: ['-config.file=/etc/loki/config.yml']
+    volumes:
+      - ./observability/loki-config.yml:/etc/loki/config.yml:ro
+      - lokidata:/loki
+    networks:
+      default:
+      grafana:
+        aliases: [carnet-voyage-loki]
+
+  alloy:
+    image: grafana/alloy:v1.22.1
+    restart: unless-stopped
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloydata:/var/lib/alloy/data
+    depends_on:
+      - loki
+    networks: [default]
+
 volumes:
   pgdata:
   uploads:
+  lokidata:
+  alloydata:
 
 networks:
   # Sans accès extérieur : isole la base.
   backend:
     internal: true
+  grafana:
+    external: true
+    name: ${GRAFANA_NETWORK:?GRAFANA_NETWORK is required}
