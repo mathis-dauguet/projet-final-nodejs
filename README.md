@@ -300,7 +300,7 @@ Dans Coolify :
 1. Nouvelle ressource depuis le dépôt GitHub, type **Docker Compose**, fichier `docker-compose.yml`.
 2. Variables d'environnement : `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` et `GRAFANA_NETWORK` (obligatoires). `GRAFANA_NETWORK` est le nom du réseau Docker privé partagé avec la ressource Grafana existante. Utiliser le nom exact du réseau sur le serveur, souvent `coolify`.
 3. Domaine du service `api` : `https://<nom-de-domaine>:3000` (le `:3000` indique le port du conteneur ; le public passe par le port 443).
-4. Connecter également la ressource Grafana existante à ce réseau (en gardant ses réseaux actuels). Dans sa définition Compose, déclarer le réseau comme externe et l'ajouter au service Grafana, avec la même valeur de `GRAFANA_NETWORK`. Dans Grafana, ajouter une source de données **Loki** avec l'URL `http://loki:3100` et l'accès **Server/Proxy**. Loki n'a pas de port public.
+4. Connecter également la ressource Grafana existante à ce réseau (en gardant ses réseaux actuels). Dans sa définition Compose, déclarer le réseau comme externe et l'ajouter au service Grafana, avec la même valeur de `GRAFANA_NETWORK`. Dans Grafana, ajouter une source de données **Loki** avec l'URL `http://carnet-voyage-loki:3100` et l'accès **Server/Proxy**. L'alias dédié évite les collisions avec les services Loki d'autres projets sur le réseau partagé. Loki n'a pas de port public.
 
 - Les secrets manquants sont refusés avant tout démarrage (`JWT_SECRET is required`).
 - Le réseau Docker défini par `GRAFANA_NETWORK` doit exister avant le déploiement. Dans Coolify, utilise le réseau privé auquel la ressource Grafana est connectée ; en local, crée le réseau indiqué avec `docker network create <nom-du-réseau>`.

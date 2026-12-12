@@ -61,7 +61,7 @@ services:
     networks:
       default:
       grafana:
-        aliases: [loki]
+        aliases: [carnet-voyage-loki]
 
   alloy:
     image: grafana/alloy:v1.22.1
