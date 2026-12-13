@@ -1,19 +1,8 @@
 import { authenticate, multipart, Route, type Handler } from 'framework';
 import { config } from '../config';
-import {
-  destroy,
-  destroyComment,
-  listJourneyComments,
-  listV1,
-  listV2,
-  moveStepTo,
-  showV1,
-  showV2,
-  store,
-  storeComment,
-  storeStep,
-  update,
-} from '../controllers/journeys';
+import * as comments from '../controllers/comments';
+import { destroy, listV1, listV2, showV1, showV2, store, update } from '../controllers/journeys';
+import * as steps from '../controllers/steps';
 
 const viewer = authenticate(config.jwt, { optional: true });
 const auth = authenticate(config.jwt);
@@ -28,14 +17,14 @@ const journeyRoutes = (list: Handler, show: Handler): void => {
     Route.delete('/{journeyId}', destroy).middleware(auth).name('destroy');
 
     Route.group({ prefix: '/{journeyId}/steps', middlewares: [auth], name: 'steps.' }, () => {
-      Route.post('/', storeStep).middleware(upload).name('store');
-      Route.patch('/{stepId}/position', moveStepTo).name('move');
+      Route.post('/', steps.store).middleware(upload).name('store');
+      Route.patch('/{stepId}/position', steps.move).name('move');
     });
 
     Route.group({ prefix: '/{journeyId}/comments', name: 'comments.' }, () => {
-      Route.get('/', listJourneyComments).middleware(viewer).name('index');
-      Route.post('/', storeComment).middleware(auth).name('store');
-      Route.delete('/{commentId}', destroyComment).middleware(auth).name('destroy');
+      Route.get('/', comments.index).middleware(viewer).name('index');
+      Route.post('/', comments.store).middleware(auth).name('store');
+      Route.delete('/{commentId}', comments.destroy).middleware(auth).name('destroy');
     });
   });
 };
