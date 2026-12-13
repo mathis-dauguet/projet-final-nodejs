@@ -33,3 +33,5 @@ Le sujet exige que **chaque membre comprenne tout le projet**, y compris ce que 
 | [Le jeton JWT, 401 contre 403, et le hachage bcrypt](jwt-et-mots-de-passe.md) | Framework | Adrien | — | — |
 | [Le téléversement sûr : multipart, type réel, nom généré, chemin forgé](televersement.md) | Framework | Adrien | — | — |
 | [Ne rien révéler : énumération de comptes, temps de réponse et limite d'essais](enumeration-de-comptes.md) | Sécurité | Adrien | — | — |
+| [Middlewares, contrôleurs et erreurs HTTP](middlewares-et-erreurs.md) | Framework | Adrien | — | — |
+| [Les routes de l'API et le versionnement v1 / v2](routes-et-versionnement.md) | API | Adrien | — | — |

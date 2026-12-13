@@ -68,6 +68,25 @@ Ce calcul a une limite : TypeScript ne sait pas déduire le type d'un objet cons
 - Seules les **propriétés propres** de l'objet reçu sont lues (`Object.hasOwn`) : rien n'est lu dans son prototype.
 - Un **`__proto__`** envoyé dans le JSON est ignoré : l'objet renvoyé garde un prototype normal. C'est une attaque connue en JavaScript (la « pollution de prototype »).
 
+### Middleware filtre ou validateur : quelle différence ?
+
+Les deux refusent des requêtes, mais ils ne regardent pas la même chose.
+
+- **Le middleware filtre regarde l'enveloppe, sans ouvrir le contenu.** Il ne sait pas ce que la route attend : y a-t-il un jeton valide (`authenticate`) ? Le rôle suffit-il (`requireRole`) ? Trop de requêtes (`rateLimit`) ? Le corps est-il trop gros, le fichier est-il une vraie image (`bodyParser`, `multipart`) ? Ces questions sont **les mêmes pour beaucoup de routes**.
+- **Le validateur ouvre l'enveloppe et lit le contenu.** Il sait ce qu'**une route précise** attend : pour `/auth/register`, `email` est-il un courriel, `password` fait-il au moins 8 caractères ? Pour `/journeys?page=…`, `page` est-il un entier supérieur ou égal à 1 ? Ces règles **changent à chaque route** : un middleware global ne pourrait pas les connaître.
+
+Image : à l'aéroport, le **portique de sécurité** (middleware) contrôle tout le monde de la même façon, sans savoir où tu vas ; l'**agent au guichet** (validateur) vérifie que ton formulaire est bien rempli pour ta destination.
+
+Le validateur n'est d'ailleurs pas un middleware : c'est un outil que le contrôleur appelle lui-même (`registerBody.parse(ctx.body)`). Le Query Builder s'en sert aussi, pour vérifier les lignes renvoyées par la base (`.get(schema)`).
+
+Le parcours de `POST /auth/register` :
+
+| Étape | Qui | Ce qui se passe |
+| --- | --- | --- |
+| 1 | `bodyParser` (middleware) | **Lit** les octets bruts et remplit `ctx.body` avec un objet JavaScript, de type `unknown` : rien n'est vérifié |
+| 2 | validateur, appelé par le contrôleur | **Vérifie** : 422 si `password` est trop court ; sinon un objet nettoyé (`trim`), sans les champs inconnus (`role` disparaît), et typé |
+| 3 | Query Builder | **Enregistre** : `INSERT ... VALUES ($1, $2, ...)` |
+
 ## Dans notre projet
 
 - Le code : [`packages/framework/src/validation/`](../../packages/framework/src/validation/), un fichier par type, et `index.ts` qui exporte `v`, `Infer` et `ValidationError`.
@@ -77,6 +96,9 @@ Ce calcul a une limite : TypeScript ne sait pas déduire le type d'un objet cons
 - Le sujet : [§ 2.6 La validation](../sujet.md#26-la-validation), et la règle transverse « toute écriture passe par la validation » ([§ 3.4](../sujet.md#34-règles-transverses)).
 
 ## Questions possibles en soutenance
+
+**Les middlewares filtrent déjà les requêtes : à quoi sert le validateur ?**
+Un middleware contrôle ce qui est commun à beaucoup de routes (jeton, rôle, débit, taille du corps), sans connaître le contenu attendu. Le validateur contrôle le contenu propre à une route (champs, types, limites), le nettoie et le type. `bodyParser` lit le corps ; le validateur le vérifie.
 
 **Pourquoi un validateur alors que le projet est en TypeScript ?**
 Les types disparaissent à l'exécution. TypeScript vérifie notre code, pas les données qu'un client envoie par le réseau. Le validateur fait la vérification à l'exécution, puis donne à TypeScript un type sûr.

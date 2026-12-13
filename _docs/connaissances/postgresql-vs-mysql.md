@@ -8,6 +8,26 @@
 
 ## Explication
 
+### Présentation
+
+PostgreSQL (souvent appelé « Postgres ») est un **système de gestion de base de données relationnelle**, libre et gratuit, développé depuis 1996 par une communauté indépendante : aucune entreprise ne le possède. Comme MySQL, il range les données dans des tables reliées entre elles et se pilote en SQL. Il est réputé pour respecter la norme SQL de près, pour sa fiabilité et pour ses fonctions avancées. C'est la base imposée par le sujet. Dans notre projet, elle tourne dans un conteneur Docker, et l'API s'y connecte avec le module `pg` à travers notre Query Builder.
+
+**Points forts**
+
+- **Fiable** : transactions complètes, contraintes (`CHECK`, `UNIQUE`, clés étrangères) toujours appliquées. Une donnée invalide est refusée plutôt que corrigée en silence, alors que MySQL tronque parfois sans prévenir selon sa configuration.
+- **Proche de la norme SQL** : un vrai `BOOLEAN`, `TIMESTAMPTZ` avec fuseau horaire, un `GROUP BY` strict.
+- **Riche en fonctions** : `RETURNING`, `ON CONFLICT`, index partiels, recherche plein texte intégrée, colonnes JSON (`JSONB`), tableaux.
+- **Extensible** : on peut ajouter des types et des extensions (PostGIS pour la cartographie, pgvector pour l'IA).
+- **Très répandu dans les projets modernes** : Supabase, Heroku et la plupart des hébergeurs le proposent.
+
+**Points faibles**
+
+- **Plus exigeant au départ** que MySQL : plus strict sur les types et le `GROUP BY`, avec une organisation en schémas en plus des bases.
+- **Une connexion coûte cher** : chaque connexion est un processus du serveur, il faut donc un **pool de connexions** (des connexions ouvertes une fois puis réutilisées). Notre Query Builder s'en charge.
+- **Un entretien à prévoir** : les lignes modifiées ou supprimées laissent des traces, que `VACUUM` nettoie. Il tourne automatiquement, mais il faut le connaître.
+- **Moins présent sur les hébergements mutualisés bon marché**, historiquement tournés vers MySQL.
+- **Un peu plus lent sur des lectures très simples et massives** ; l'écart s'inverse sur les requêtes complexes.
+
 ### Organisation
 
 | | MySQL | PostgreSQL |
@@ -17,15 +37,23 @@
 | Organisation | serveur → bases → tables | serveur → bases → **schémas** (`public` par défaut) → tables |
 | Plusieurs bases dans une requête | possible | impossible : une connexion = une base |
 
-### SQL
+### Les 7 différences de syntaxe utilisées dans le projet
+
+| # | MySQL | PostgreSQL | Exemple dans le projet |
+| --- | --- | --- | --- |
+| 1 | `INT AUTO_INCREMENT` | `SERIAL` (ou `GENERATED … AS IDENTITY`) | `id SERIAL PRIMARY KEY` sur toutes les tables |
+| 2 | `DATETIME` | `TIMESTAMPTZ` (date, heure **et** fuseau horaire) | `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` |
+| 3 | `ENUM('user', 'admin')` | `CHECK (... IN (...))` | `role VARCHAR(20) CHECK (role IN ('user', 'admin'))`, et `visibility` sur le même modèle |
+| 4 | `` `nom` `` pour entourer un nom de colonne | `"nom"` (les apostrophes `'...'` sont réservées aux chaînes, et un nom sans guillemets passe en minuscules) | le Query Builder écrit `SELECT "title" FROM "journeys"` |
+| 5 | paramètres liés `?` | `$1`, `$2`, `$3`… | le Query Builder numérote les valeurs : `WHERE "email" = $1` |
+| 6 | `LAST_INSERT_ID()`, dans une 2e requête | `INSERT ... RETURNING id`, dans la même requête | `.insert({ name }).returning('id')` pour les tags, les étapes, les commentaires |
+| 7 | `CAST(x AS SIGNED)` | `x::integer` | `COUNT(*)::integer` : sans ça, `pg` renvoie le total en chaîne (`"12"`), car `COUNT` donne un `bigint` ([`aggregate.ts`](../../packages/framework/src/database/aggregate.ts)) |
+
+### Autres différences
 
 | MySQL | PostgreSQL |
 | --- | --- |
-| `AUTO_INCREMENT` | `SERIAL` ou `GENERATED … AS IDENTITY` |
-| `` `nom` `` | `"nom"` (et les noms sans guillemets passent en minuscules) |
-| `DATETIME` | `TIMESTAMPTZ` (avec fuseau horaire) |
 | `TINYINT(1)` | un vrai `BOOLEAN` |
-| `LAST_INSERT_ID()` | `INSERT … RETURNING id` : renvoie la ligne insérée |
 | `LIKE` (casse selon la collation) | `LIKE` sensible à la casse, `ILIKE` insensible |
 | `FULLTEXT` | `to_tsvector` / `to_tsquery`, avec un index GIN |
 | `INDEX` dans le `CREATE TABLE` | interdit : `CREATE INDEX` à part |
@@ -62,6 +90,15 @@ Toute valeur passe par un paramètre lié (`$1`, `$2`…) envoyé séparément d
 
 **Comment récupérer l'identifiant d'une ligne qu'on vient d'insérer ?**
 Avec `INSERT … RETURNING id` (ou `RETURNING *`), dans la même requête.
+
+**Pourquoi le Query Builder écrit-il `COUNT(*)::integer` ?**
+`COUNT` renvoie un `bigint`, qui peut dépasser ce qu'un nombre JavaScript représente exactement : le module `pg` le renvoie donc en chaîne (`"12"`). La conversion `::integer` le fait arriver en vrai `number`, sans conversion côté TypeScript.
+
+**Comment remplace-t-on un `ENUM` MySQL dans notre schéma ?**
+Par une contrainte `CHECK (role IN ('user', 'admin'))` : PostgreSQL refuse toute autre valeur.
+
+**Pourquoi un pool de connexions avec PostgreSQL ?**
+Chaque connexion est un processus du serveur, coûteux à créer. Le pool garde quelques connexions ouvertes et les prête aux requêtes.
 
 ## Pour aller plus loin
 
