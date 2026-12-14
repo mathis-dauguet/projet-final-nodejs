@@ -2,6 +2,8 @@
 
 Framework HTTP écrit from scratch en TypeScript (`packages/framework`) et API métier construite uniquement avec lui (`apps/api`).
 
+production url : https://nodejs-pp.mathisdauguet.fr/
+
 La documentation du projet est dans [`_docs/`](_docs/) :
 
 - [`_docs/sujet.md`](_docs/sujet.md) — l'énoncé du projet, remis en forme depuis le [PDF](_docs/carnet-voyage.pdf), qui fait foi ;
